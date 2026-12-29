@@ -10,6 +10,7 @@ use App\Models\EnterpriseSubscription;
 use App\Models\SubscriptionPayment;
 use App\Models\SubscriptionPlan;
 use App\Services\Subscriptions\SubscriptionService;
+use App\Ai\Support\PaginatedProps;
 use App\Support\BeaconSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -84,8 +85,12 @@ class SubscriptionController extends Controller
     {
         abort_unless($request->user()->role === UserRole::BeaconAdmin, 403);
 
-        $rows = EnterpriseSubscription::query()->with(['enterprise:id,public_id,business_name', 'plan', 'payments'])->get()
-            ->map(fn (EnterpriseSubscription $subscription) => [
+        $subscriptions = EnterpriseSubscription::query()
+            ->with(['enterprise:id,public_id,business_name', 'plan', 'payments'])
+            ->orderByDesc('id')
+            ->paginate(20)
+            ->withQueryString()
+            ->through(fn (EnterpriseSubscription $subscription) => [
                 'id' => $subscription->id,
                 'enterprise' => $subscription->enterprise?->business_name,
                 'enterprise_public_id' => $subscription->enterprise?->public_id,
@@ -96,7 +101,7 @@ class SubscriptionController extends Controller
             ]);
 
         return Inertia::render('Subscriptions/Index', [
-            'subscriptions' => $rows,
+            'subscriptions' => PaginatedProps::from($subscriptions),
             'bank_account' => BeaconSettings::get('bank_account_details', ''),
             'referral_summary_months' => BeaconSettings::referralSummaryMonths(),
             'pendingPayments' => SubscriptionPayment::query()->with(['subscription.enterprise', 'plan'])->where('status', 'pending')->latest()->get()->map(fn (SubscriptionPayment $payment) => [

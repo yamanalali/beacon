@@ -59,6 +59,7 @@ Create a technical administrator the same way with `UserRole::TechnicalAdmin`. F
 | `APP_URL` | The HTTPS Beacon domain |
 | `APP_KEY` | Generated once and kept safe. Losing it makes encrypted data unreadable. |
 | `APP_LOCALE` / `APP_FALLBACK_LOCALE` | `ar` / `en` |
+| `BEACON_TIMEZONE` | `Asia/Damascus` (dashboards and default report periods) |
 | `LOG_LEVEL` | `warning` |
 | `DB_CONNECTION` | `mysql` or `mariadb` |
 | `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | Database credentials |

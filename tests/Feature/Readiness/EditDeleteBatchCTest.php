@@ -301,7 +301,7 @@ class EditDeleteBatchCTest extends TestCase
 
         $this->actingAs($mfiUser)->get(route('referrals.show', $referral))->assertForbidden();
         $this->actingAs($mfiUser)->get(route('mfi.referrals.index'))->assertOk()
-            ->assertInertia(fn ($page) => $page->has('referrals', 0));
+            ->assertInertia(fn ($page) => $page->has('referrals.data', 0));
     }
 
     public function test_referral_show_exposes_draft_actions_to_staff_only(): void

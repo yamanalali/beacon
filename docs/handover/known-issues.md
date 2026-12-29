@@ -23,7 +23,6 @@ Updated 29 December 2026.
 
 ## Technical notes
 
-- The application timezone is UTC.
+- Database `created_at` values are stored in UTC. Dashboards and default financial report months use `BEACON_TIMEZONE` (default `Asia/Damascus`).
 - Backups are encrypted in memory and are never deleted automatically, so storage use grows over time.
-- The admin subscription list and the MFI inbox are not paginated.
 - Some newer screens show Arabic text in the English interface.

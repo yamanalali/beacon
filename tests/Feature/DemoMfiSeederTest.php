@@ -38,7 +38,7 @@ class DemoMfiSeederTest extends TestCase
 
         $this->actingAs($mfi)->get('/mfi/referrals')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->component('Referrals/MfiInbox')->has('referrals', 1));
+            ->assertInertia(fn ($page) => $page->component('Referrals/MfiInbox')->has('referrals.data', 1));
 
         $referral = Referral::query()->where('purpose_ar', DemoMfiSeeder::PURPOSE)->firstOrFail();
         $this->assertTrue($referral->hasValidConsent());

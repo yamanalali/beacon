@@ -171,7 +171,7 @@ class MfiAndReferralTest extends TestCase
         $this->actingAs($advisor)->post(route('referrals.share', $referral))->assertRedirect();
         $this->assertSame('shared', $referral->fresh()->status);
 
-        $this->actingAs($mfi)->get(route('mfi.referrals.index'))->assertOk()->assertInertia(fn ($page) => $page->has('referrals', 1));
+        $this->actingAs($mfi)->get(route('mfi.referrals.index'))->assertOk()->assertInertia(fn ($page) => $page->has('referrals.data', 1));
         $this->actingAs($mfi)->get(route('referrals.show', $referral))->assertOk()
             ->assertInertia(fn ($page) => $page->has('package.enterprise_profile')->missing('package.readiness_assessment'));
 
@@ -203,7 +203,7 @@ class MfiAndReferralTest extends TestCase
         $otherMfi = $this->mfiUserOf($this->institution('مؤسسة ب'));
         $this->actingAs($otherMfi)->get(route('referrals.show', $referral))->assertForbidden();
         $this->actingAs($otherMfi)->post(route('referrals.status', $referral), ['status' => 'under_review'])->assertForbidden();
-        $this->actingAs($otherMfi)->get(route('mfi.referrals.index'))->assertInertia(fn ($page) => $page->has('referrals', 0));
+        $this->actingAs($otherMfi)->get(route('mfi.referrals.index'))->assertInertia(fn ($page) => $page->has('referrals.data', 0));
 
         $unlinkedMfi = $this->user(UserRole::MfiUser);
         $this->actingAs($unlinkedMfi)->get(route('referrals.show', $referral))->assertForbidden();
@@ -222,7 +222,7 @@ class MfiAndReferralTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'consent.withdrawn']);
 
         $this->actingAs($mfi)->get(route('referrals.show', $referral))->assertForbidden();
-        $this->actingAs($mfi)->get(route('mfi.referrals.index'))->assertInertia(fn ($page) => $page->has('referrals', 0));
+        $this->actingAs($mfi)->get(route('mfi.referrals.index'))->assertInertia(fn ($page) => $page->has('referrals.data', 0));
     }
 
     public function test_referral_access_per_role(): void

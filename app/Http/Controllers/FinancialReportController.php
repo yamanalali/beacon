@@ -88,8 +88,9 @@ class FinancialReportController extends Controller
         ]);
 
         // TODO: BUSINESS DECISION REQUIRED — default/allowed report periods. Default: current month.
-        $from = isset($data['from']) ? CarbonImmutable::parse($data['from']) : CarbonImmutable::now()->startOfMonth();
-        $to = isset($data['to']) ? CarbonImmutable::parse($data['to']) : CarbonImmutable::now();
+        $today = \App\Support\ProgrammeClock::today();
+        $from = isset($data['from']) ? CarbonImmutable::parse($data['from']) : $today->startOfMonth();
+        $to = isset($data['to']) ? CarbonImmutable::parse($data['to']) : $today;
 
         return [$data['report'] ?? 'income_statement', $from->startOfDay(), $to->startOfDay(), $data['basis'] ?? 'accrual'];
     }

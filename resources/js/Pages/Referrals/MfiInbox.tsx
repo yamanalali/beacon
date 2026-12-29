@@ -1,4 +1,5 @@
 import { Link, router } from "@inertiajs/react";
+import type { PaginatedProps } from "../../Components/Ai/aiShared";
 import { useMemo } from "react";
 import AppLayout from "../../Layouts/AppLayout";
 import { PageHeader } from "../../Components/Common/PageHeader";
@@ -7,7 +8,7 @@ import { StatusBadge } from "../../Components/Feedback/StatusBadge";
 import { useT } from "../../Hooks/useT";
 
 type ReferralRow = { public_id: string; enterprise_name: string | null; status_label: string; shared_at: string | null };
-type Props = { referrals: ReferralRow[] };
+type Props = { referrals: PaginatedProps<ReferralRow> };
 
 function useMfiInboxColumns(t: ReturnType<typeof useT>): Column<ReferralRow>[] {
     return useMemo(
@@ -72,7 +73,8 @@ export default function MfiInbox({ referrals }: Props) {
                     <DataTable
                         caption={t("referrals.title", undefined, "الإحالات")}
                         columns={columns}
-                        rows={referrals}
+                        rows={referrals.data}
+                        server={{ paginator: referrals, only: ["referrals"] }}
                         rowKey={(r) => r.public_id}
                         rowLabel={(r) => `${t("referrals.referral", undefined, "إحالة")} ${r.enterprise_name ?? ""}`}
                         onRowClick={(r) => router.visit(`/referrals/${r.public_id}`)}

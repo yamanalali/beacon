@@ -11,6 +11,7 @@ use App\Models\ReadinessAssessment;
 use App\Models\Referral;
 use App\Models\ReferralConsent;
 use App\Navigation\PageAccess;
+use App\Ai\Support\PaginatedProps;
 use App\Support\ReadinessAccess;
 use App\Support\ReferralPackageBuilder;
 use Illuminate\Http\RedirectResponse;
@@ -293,13 +294,28 @@ class ReferralController extends Controller
         $user = $request->user();
         abort_unless(Gate::forUser($user)->allows(PageAccess::MFI_REFERRAL_INBOX), 403);
 
-        $referrals = Referral::query()->where('mfi_institution_id', $user->mfi_institution_id)
-            ->whereNotIn('status', [Referral::STATUS_DRAFT, Referral::STATUS_CANCELLED])->with(['institution:id,name_ar', 'enterprise:id,business_name', 'inboxConsents'])->orderByDesc('shared_at')->get()
-            ->filter(fn (Referral $r) => ReadinessAccess::mfiCanViewReferral($user, $r))
-            ->map(fn (Referral $r) => $this->summary($r) + ['enterprise_name' => in_array('enterprise_profile', $r->disclosed_items ?? [], true) ? $r->enterprise->business_name : null])
-            ->values();
+        $paginator = Referral::query()
+            ->sharedWithMfi((int) $user->mfi_institution_id)
+            ->with(['institution:id,name_ar', 'enterprise:id,business_name', 'inboxConsents'])
+            ->orderByDesc('shared_at')
+            ->orderByDesc('id')
+            ->paginate(20)
+            ->withQueryString();
 
-        return Inertia::render('Referrals/MfiInbox', ['referrals' => $referrals]);
+        $paginator->setCollection(
+            $paginator->getCollection()
+                ->filter(fn (Referral $r) => ReadinessAccess::mfiCanViewReferral($user, $r))
+                ->map(fn (Referral $r) => $this->summary($r) + [
+                    'enterprise_name' => in_array('enterprise_profile', $r->disclosed_items ?? [], true)
+                        ? $r->enterprise->business_name
+                        : null,
+                ])
+                ->values()
+        );
+
+        return Inertia::render('Referrals/MfiInbox', [
+            'referrals' => PaginatedProps::from($paginator),
+        ]);
     }
 
     private function transition(Referral $referral, string $to, int $actorId, ?string $note, array $extra = []): void

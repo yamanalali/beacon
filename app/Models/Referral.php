@@ -103,4 +103,16 @@ class Referral extends Model
     {
         return self::STATUS_LABELS[$this->status] ?? $this->status;
     }
+
+    /** Institution inbox: shared referrals with an active granted consent row. */
+    public function scopeSharedWithMfi($query, int $institutionId)
+    {
+        return $query
+            ->where('mfi_institution_id', $institutionId)
+            ->whereNotIn('status', [self::STATUS_DRAFT, self::STATUS_CANCELLED])
+            ->whereHas('consents', function ($consents) use ($institutionId): void {
+                $consents->where('status', ReferralConsent::STATUS_GRANTED)
+                    ->where('mfi_institution_id', $institutionId);
+            });
+    }
 }

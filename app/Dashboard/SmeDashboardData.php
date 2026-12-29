@@ -14,6 +14,7 @@ use App\Models\Referral;
 use App\Models\User;
 use App\Support\Currencies;
 use App\Support\Money;
+use App\Support\ProgrammeClock;
 use Carbon\CarbonImmutable;
 
 /**
@@ -29,10 +30,7 @@ class SmeDashboardData
     /** @return array<string, mixed> */
     public function build(User $user, ?CarbonImmutable $today = null): array
     {
-        // TODO: BUSINESS DECISION REQUIRED - reporting timezone. The app runs in UTC, so month boundaries
-        // (current/previous month, due dates) are UTC dates; Istanbul users (UTC+3) see them 3h off, e.g.
-        // between 00:00 and 03:00 local time on the 1st the previous month is still treated as current.
-        $today ??= CarbonImmutable::today();
+        $today ??= ProgrammeClock::today();
         $enterprise = Enterprise::query()
             ->whereHas('members', fn ($q) => $q->whereKey($user->id))
             ->orderBy('id')

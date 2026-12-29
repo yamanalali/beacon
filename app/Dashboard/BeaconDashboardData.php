@@ -25,7 +25,7 @@ class BeaconDashboardData
      */
     public function build(User $user, array $filters = [], ?CarbonImmutable $today = null): array
     {
-        $today ??= CarbonImmutable::today();
+        $today ??= \App\Support\ProgrammeClock::today();
         $filters = $this->normalizeFilters($filters);
         $enterpriseIds = fn (): Builder => $this->enterpriseScope($user, $filters)->select('id');
 

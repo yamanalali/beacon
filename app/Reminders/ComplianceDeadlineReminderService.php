@@ -25,7 +25,7 @@ class ComplianceDeadlineReminderService
     /** @return int number of notifications sent */
     public function run(?CarbonImmutable $today = null): int
     {
-        $today ??= CarbonImmutable::today();
+        $today ??= \App\Support\ProgrammeClock::today();
         $until = $today->addDays(max(0, (int) config('reminders.compliance.lead_days', 7)));
         $sent = 0;
 
