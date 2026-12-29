@@ -23,7 +23,7 @@ class BaselineImportTest extends TestCase
     {
         parent::setUp();
         $this->seed(BaselineFieldCatalogSeeder::class);
-        $this->fixture = base_path('tests/Fixtures/baseline_mse_sample.xlsx');
+        $this->fixture = base_path('tests/fixtures/baseline_mse_sample.xlsx');
         $this->assertFileExists($this->fixture);
     }
 

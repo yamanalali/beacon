@@ -11,7 +11,7 @@ class KoboXlsxReaderTest extends TestCase
     #[Test]
     public function it_reads_headers_and_rows_from_fixture(): void
     {
-        $path = base_path('tests/Fixtures/baseline_mse_sample.xlsx');
+        $path = base_path('tests/fixtures/baseline_mse_sample.xlsx');
         $this->assertFileExists($path);
 
         $parsed = (new KoboXlsxReader)->read($path);
