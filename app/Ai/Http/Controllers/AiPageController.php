@@ -49,7 +49,12 @@ class AiPageController extends Controller
             default => $q->where('user_id', $user->id),
         };
         if ($request->filled('status')) {
-            $q->where('status', (string) $request->string('status'));
+            $status = (string) $request->string('status');
+            if ($status === AiEscalation::STATUS_OPEN) {
+                $q->awaitingStaff();
+            } else {
+                $q->where('status', $status);
+            }
         }
 
         return Inertia::render('Ai/Escalations/Index', [
@@ -95,11 +100,11 @@ class AiPageController extends Controller
             'staff_reply' => $request->validated('staff_reply'),
             'replied_by' => $request->user()->id,
             'replied_at' => now(),
-            'status' => AiEscalation::STATUS_ANSWERED,
+            'status' => AiEscalation::STATUS_CLOSED,
         ]);
 
         $audit->record($request->user(), 'ai.escalation.replied', $escalation, [
-            'status' => AiEscalation::STATUS_ANSWERED,
+            'status' => AiEscalation::STATUS_CLOSED,
         ]);
 
         $asker = User::query()->whereKey($escalation->user_id)->where('is_active', true)->first();

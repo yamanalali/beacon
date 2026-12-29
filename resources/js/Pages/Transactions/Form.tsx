@@ -1,4 +1,4 @@
-import { offlineReady } from "../../lib/offline";
+import { offlineReady, offlineSettled } from "../../lib/offline";
 import { useEffect, useRef, useState } from "react";
 import { Link, useForm, usePage } from "@inertiajs/react";
 import { useT } from "../../Hooks/useT";
@@ -14,13 +14,14 @@ import type { BookkeepingOptions, EnterpriseRef, TransactionItemsProps, Transact
 
 type Existing = TransactionRow & Partial<TransactionItemsProps>;
 
-export default function Form({ enterprise, options, original, template = null, counterparties = [], requires_approval = false }: {
+export default function Form({ enterprise, options, original, template = null, counterparties = [], requires_approval = false, subscription_block_message = null }: {
     enterprise: EnterpriseRef;
     options: BookkeepingOptions;
     original: Existing | null;
     template?: Existing | null;
     counterparties?: string[];
     requires_approval?: boolean;
+    subscription_block_message?: string | null;
 }) {
     const t = useT();
     const isCorrection = original !== null;
@@ -37,6 +38,12 @@ export default function Form({ enterprise, options, original, template = null, c
         paid_amount: "",
         counterparty: source?.counterparty ?? "",
         description: source?.description ?? "",
+        exchange_rate: (source as (Existing & { exchange_rate?: string | number | null }) | null)?.exchange_rate != null
+            ? String((source as Existing & { exchange_rate?: string | number | null }).exchange_rate)
+            : "",
+        tax_amount: (source as (Existing & { tax_amount?: string | number | null }) | null)?.tax_amount != null
+            ? String((source as Existing & { tax_amount?: string | number | null }).tax_amount)
+            : "",
         correction_reason: "",
         items: rowsFromItems(source?.items) as ItemRow[],
     });
@@ -46,12 +53,72 @@ export default function Form({ enterprise, options, original, template = null, c
     const loadDrafts = () => readDrafts<typeof form.data>(scope, enterprise.public_id).filter((draft) =>
         /^[0-9a-f-]{36}$/i.test(draft.id) && Object.entries(form.data).every(([key, value]) => {
             const stored = draft.data[key as keyof typeof form.data];
-            if (typeof value === "string") return typeof stored === "string";
+            if (typeof value === "string") return stored === undefined || typeof stored === "string";
             return Array.isArray(stored) && stored.length <= 200 && stored.every((row) => row && ["key", "description", "quantity", "unit_price", "total"].every((field) => typeof row[field as keyof ItemRow] === "string") && typeof row.total_manual === "boolean");
         }),
     );
     const [drafts, setDrafts] = useState(loadDrafts);
     const [draftNotice, setDraftNotice] = useState("");
+    const syncingDrafts = useRef(false);
+    useEffect(() => {
+        if (isCorrection || !scope) return;
+        const uploadPending = async () => {
+            if (!navigator.onLine || syncingDrafts.current) return;
+            const pending = readDrafts<typeof form.data>(scope, enterprise.public_id).filter((draft) => draft.pendingUpload);
+            if (pending.length === 0) return;
+            syncingDrafts.current = true;
+            const token = decodeURIComponent(document.cookie.split("; ").find((part) => part.startsWith("XSRF-TOKEN="))?.slice("XSRF-TOKEN=".length) ?? "");
+            let uploaded = 0;
+            let needsReview = 0;
+            try {
+                for (const draft of pending) {
+                    const payload = {
+                        ...draft.data,
+                        amount: normalizeTransactionAmount(draft.data.amount),
+                        paid_amount: draft.data.payment_status === "partially_paid" ? normalizeTransactionAmount(draft.data.paid_amount) : "",
+                        client_draft_id: draft.id,
+                        items: toItemsPayload(draft.data.items),
+                    };
+                    const response = await fetch(`/enterprises/${enterprise.public_id}/transactions`, {
+                        method: "POST",
+                        credentials: "same-origin",
+                        headers: {
+                            "Content-Type": "application/json",
+                            Accept: "application/json",
+                            "X-Requested-With": "XMLHttpRequest",
+                            "X-XSRF-TOKEN": token,
+                        },
+                        body: JSON.stringify(payload),
+                    });
+                    const landed = new URL(response.url || window.location.href).pathname;
+                    const saved = response.ok && /^\/transactions\/[0-9A-HJKMNP-TV-Z]{26}$/i.test(landed);
+                    if (saved) {
+                        removeDraft(scope, enterprise.public_id, draft.id);
+                        uploaded++;
+                    } else if (response.status === 422 || response.status === 409 || (response.redirected && landed !== "/login")) {
+                        saveDraft(scope, enterprise.public_id, { ...draft, pendingUpload: false });
+                        needsReview++;
+                    } else {
+                        break;
+                    }
+                }
+            } catch {
+                // Connection dropped again; pending drafts stay saved for the next attempt.
+            } finally {
+                syncingDrafts.current = false;
+                setDrafts(loadDrafts());
+                if (uploaded > 0 || needsReview > 0) {
+                    setDraftNotice(
+                        `تم رفع ${uploaded} من العمليات المحفوظة دون اتصال.` +
+                        (needsReview > 0 ? ` ${needsReview} تحتاج مراجعة قبل الرفع.` : ""),
+                    );
+                }
+            }
+        };
+        void uploadPending();
+        window.addEventListener("online", uploadPending);
+        return () => window.removeEventListener("online", uploadPending);
+    }, [isCorrection, scope, enterprise.public_id]);
     const persist = () => {
         if (!scope) {
             setDraftNotice(t("transactions.form.draft_scope_error", undefined, "تعذر تحديد الحساب لحفظ المسودة."));
@@ -124,6 +191,11 @@ export default function Form({ enterprise, options, original, template = null, c
                           )
                 }
             />
+            {errors.subscription || subscription_block_message ? (
+                <div className="alert alert-warning" role="alert">
+                    {errors.subscription ?? subscription_block_message}
+                </div>
+            ) : null}
             {template && !isCorrection ? (
                 <div className="alert alert-info" role="note">
                     {t("transactions.form.template_alert", undefined, "تم نسخ تفاصيل العملية السابقة بتاريخ اليوم دون نسخ دفعاتها أو مستنداتها. راجع المبلغ والعملة وحالة الدفع قبل الحفظ.")}
@@ -141,14 +213,22 @@ export default function Form({ enterprise, options, original, template = null, c
                                 : t("transactions.form.operation_data", undefined, "بيانات العملية")
                         }
                     >
-                        <form ref={formRef} noValidate onSubmit={event => {
+                        <form ref={formRef} noValidate onSubmit={async event => {
                             event.preventDefault();
                             if (isCorrection && original) {
                                 form.transform(({ paid_amount: _ignored, ...rest }) => ({ ...rest, amount: normalizeTransactionAmount(rest.amount), items: toItemsPayload(rest.items) }));
                                 form.post(`/transactions/${original.public_id}/correct`);
                             } else {
                                 persist();
-                                if (!navigator.onLine && !offlineReady()) return;
+                                const workerReady = offlineReady() || (!navigator.onLine && !!navigator.serviceWorker?.controller && await offlineSettled());
+                                if (!navigator.onLine && !workerReady) {
+                                    try {
+                                        saveDraft(scope, enterprise.public_id, { id: draftId, updatedAt: new Date().toISOString(), data: form.data, pendingUpload: true });
+                                        setDrafts(loadDrafts());
+                                    } catch { /* The local draft notice already explains storage failures. */ }
+                                    setDraftNotice("لا يوجد اتصال. حُفظت العملية على هذا الجهاز، وستُرفع تلقائياً عند عودة الاتصال.");
+                                    return;
+                                }
                                 form.transform(({ correction_reason: _ignored, ...rest }) => ({ ...rest, amount: normalizeTransactionAmount(rest.amount), paid_amount: rest.payment_status === "partially_paid" ? normalizeTransactionAmount(rest.paid_amount) : "", client_draft_id: draftId, items: toItemsPayload(rest.items) }));
                                 form.post(`/enterprises/${enterprise.public_id}/transactions`, { onSuccess: () => { try { removeDraft(scope, enterprise.public_id, draftId); } catch { /* Retrying a retained draft is idempotent. */ } } });
                             }
@@ -167,6 +247,19 @@ export default function Form({ enterprise, options, original, template = null, c
                                 <div className="col-7"><TextInput id="amount" name="amount" label={t("common.amount", undefined, "المبلغ")} value={form.data.amount} onChange={value => form.setData("amount", value)} inputMode="decimal" required placeholder={t("transactions.form.amount_placeholder", undefined, "مثال: 1500")} help={t("transactions.form.amount_help", undefined, "يمكنك استخدام الأرقام العربية أو اللاتينية، مثل ١٥٠٠٫٥٠ أو 1500.50.")} error={errors.amount} /></div>
                                 <div className="col-5"><SelectInput id="currency" label={t("transactions.form.currency", undefined, "العملة")} value={form.data.currency} options={options.currencies} placeholder={form.data.currency === "" ? t("transactions.form.choose_currency", undefined, "اختر العملة") : undefined} onChange={value => form.setData("currency", value)} error={errors.currency} required /></div>
                             </div>
+                            {form.data.currency === "USD" ? (
+                                <TextInput
+                                    id="exchange_rate"
+                                    name="exchange_rate"
+                                    label={t("transactions.form.exchange_rate", undefined, "سعر الصرف مقابل الليرة بتاريخ العملية")}
+                                    value={form.data.exchange_rate}
+                                    onChange={(value) => form.setData("exchange_rate", value)}
+                                    inputMode="decimal"
+                                    required
+                                    help={t("transactions.form.exchange_rate_help", undefined, "يُدخل سعر الصرف يدوياً بتاريخ العملية.")}
+                                    error={errors.exchange_rate}
+                                />
+                            ) : null}
                             <div className="row g-2">
                                 <div className="col-12 col-sm-6"><TextInput id="transaction_date" name="transaction_date" type="date" label={t("common.date", undefined, "التاريخ")} value={form.data.transaction_date} onChange={value => form.setData("transaction_date", value)} error={errors.transaction_date} required /></div>
                                 <div className="col-12 col-sm-6"><SelectInput id="category" label={t("transactions.category", undefined, "التصنيف")} value={form.data.category} options={categories} placeholder={t("transactions.form.choose_category", undefined, "اختر التصنيف المناسب")} onChange={value => form.setData("category", value)} error={errors.category} required /></div>
@@ -182,6 +275,15 @@ export default function Form({ enterprise, options, original, template = null, c
                                     <TextInput id="counterparty" name="counterparty" label={form.data.type === "sale" || form.data.type === "income" ? t("transactions.form.customer_optional", undefined, "اسم الزبون (اختياري)") : t("transactions.form.vendor_optional", undefined, "اسم المورد أو المستفيد (اختياري)")} value={form.data.counterparty} onChange={value => form.setData("counterparty", value)} list="counterparty-suggestions" help={t("transactions.form.counterparty_help", undefined, "اختر اسماً سابقاً أو اكتب اسماً جديداً.")} error={errors.counterparty} />
                                     <datalist id="counterparty-suggestions">{counterparties.map(name => <option key={name} value={name} />)}</datalist>
                                     <ItemsEditor rows={form.data.items} onChange={items => form.setData("items", items)} currency={form.data.currency} amount={normalizeTransactionAmount(form.data.amount)} errors={errors} disabled={form.processing} />
+                                    <TextInput
+                                        id="tax_amount"
+                                        name="tax_amount"
+                                        label={t("transactions.form.tax_amount", undefined, "الضريبة (اختياري)")}
+                                        value={form.data.tax_amount}
+                                        onChange={(value) => form.setData("tax_amount", value)}
+                                        inputMode="decimal"
+                                        error={errors.tax_amount}
+                                    />
                                     <label htmlFor="description" className="form-label">{t("transactions.form.notes_optional", undefined, "ملاحظات (اختياري)")}</label>
                                     <textarea id="description" className={`form-control${errors.description ? " is-invalid" : ""}`} rows={3} value={form.data.description} aria-invalid={errors.description ? true : undefined} aria-describedby={errors.description ? "description-error" : undefined} onChange={event => form.setData("description", event.target.value)} />
                                     {errors.description ? <p id="description-error" className="invalid-feedback d-block" role="alert">{errors.description}</p> : null}
@@ -216,7 +318,7 @@ export default function Form({ enterprise, options, original, template = null, c
                     </div>
                     {!isCorrection ? <section className="border rounded-3 p-3" aria-label={t("transactions.form.local_drafts_aria", undefined, "المسودات المحلية")}>
                         <h2 className="h6">{t("transactions.form.device_drafts", { count: drafts.length }, `مسودات هذا الجهاز${drafts.length ? ` (${drafts.length})` : ""}`)}</h2>
-                        <p className="small text-body-secondary">{t("transactions.form.drafts_hint", undefined, "احفظ النموذج عند ضعف الاتصال، ثم استعده وراجعه قبل الإرسال. المسودات خاصة بهذا الجهاز ولا تُرسل تلقائياً.")}</p>
+                        <p className="small text-body-secondary">{t("transactions.form.drafts_hint", undefined, "احفظ النموذج عند ضعف الاتصال، ثم استعده وراجعه قبل الإرسال. العملية التي تحاول حفظها دون اتصال تُرفع تلقائياً عند عودة الاتصال. المسودة التي تحفظها بزر «حفظ مسودة» تبقى للمراجعة قبل الإرسال.")}</p>
                         <p className="small text-body-secondary">{t("transactions.form.drafts_trust", undefined, "استخدم جهازاً موثوقاً واحذف المسودات بعد الانتهاء.")}</p>
                         {drafts.map(draft => <div key={draft.id} className="border-top pt-2 mt-2">
                             <p className="small mb-1">{draft.data.counterparty || draft.data.amount || t("common.draft", undefined, "مسودة")} · {new Date(draft.updatedAt).toLocaleString()}</p>

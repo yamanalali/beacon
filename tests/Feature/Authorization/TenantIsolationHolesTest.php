@@ -51,12 +51,12 @@ class TenantIsolationHolesTest extends TestCase
         $smeB = $this->smeOf($b);
 
         $this->actingAs($advisor)
-            ->post(route('enterprises.advisory.store', $a), ['activity_date' => '2026-10-01', 'responsible_user_id' => $smeB->id])
+            ->post(route('enterprises.advisory.store', $a), ['activity_date' => '2026-10-01', 'notes' => 'ملاحظة', 'target_date' => '2026-11-01', 'status' => 'open', 'responsible_user_id' => $smeB->id])
             ->assertSessionHasErrors('responsible_user_id');
         $this->assertSame(0, AdvisoryActivity::query()->count());
 
         $this->actingAs($advisor)
-            ->post(route('enterprises.advisory.store', $a), ['activity_date' => '2026-10-01', 'responsible_user_id' => $advisor->id])
+            ->post(route('enterprises.advisory.store', $a), ['activity_date' => '2026-10-01', 'notes' => 'ملاحظة', 'target_date' => '2026-11-01', 'status' => 'open', 'responsible_user_id' => $advisor->id])
             ->assertSessionHasNoErrors();
         $this->assertSame(1, AdvisoryActivity::query()->count());
     }

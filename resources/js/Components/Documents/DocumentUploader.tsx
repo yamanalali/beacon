@@ -4,10 +4,11 @@ import { TextInput } from "../Forms/TextInput";
 
 export function DocumentUploader({ enterpriseId, transactionId }: { enterpriseId: string; transactionId?: string }) {
     const t = useT();
-    const form = useForm<{ file: File | null; title: string; transaction: string }>({
+    const form = useForm<{ file: File | null; title: string; transaction: string; document_type: string }>({
         file: null,
         title: "",
         transaction: transactionId ?? "",
+        document_type: "",
     });
 
     return (
@@ -42,6 +43,25 @@ export function DocumentUploader({ enterpriseId, transactionId }: { enterpriseId
                         {form.errors.file}
                     </div>
                 ) : null}
+            </div>
+            <div className="mb-3">
+                <label htmlFor="document_type" className="form-label fw-semibold">
+                    {t("documents.type", undefined, "نوع المستند")}
+                </label>
+                <select
+                    id="document_type"
+                    className="form-select"
+                    style={{ minHeight: "48px", fontSize: "16px" }}
+                    value={form.data.document_type}
+                    onChange={(event) => form.setData("document_type", event.target.value)}
+                    required
+                >
+                    <option value="">{t("documents.choose_type", undefined, "اختر نوع المستند")}</option>
+                    <option value="invoice">{t("documents.type.invoice", undefined, "فاتورة")}</option>
+                    <option value="receipt">{t("documents.type.receipt", undefined, "إيصال")}</option>
+                    <option value="license">{t("documents.type.license", undefined, "ترخيص")}</option>
+                </select>
+                {form.errors.document_type ? <div className="text-danger small mt-1">{form.errors.document_type}</div> : null}
             </div>
             <TextInput
                 id="document_title"

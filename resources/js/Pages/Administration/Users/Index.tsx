@@ -14,6 +14,8 @@ type UserRow = {
     role: string;
     role_label: string;
     is_active: boolean;
+    two_factor_confirmed?: boolean;
+    two_factor_approved?: boolean;
 };
 
 type UsersIndexProps = {
@@ -110,6 +112,28 @@ export default function Index({ users, search, currentUserId, mfaNote, roles }: 
                 key: "is_active",
                 header: t("common.status", undefined, "الحالة"),
                 cell: (user) => (user.is_active ? t("status.active", undefined, "نشط") : t("admin.users.inactive", undefined, "موقوف")),
+            },
+            {
+                key: "two_factor",
+                header: t("nav.account.two-factor", undefined, "التحقق بخطوتين"),
+                cell: (user) => {
+                    if (!user.two_factor_confirmed) {
+                        return t("account.two_factor.status.disabled", undefined, "غير مفعّل");
+                    }
+                    if (user.two_factor_approved) {
+                        return t("account.two_factor.approved", undefined, "موافق عليه");
+                    }
+                    return (
+                        <button
+                            type="button"
+                            className="btn btn-sm btn-outline-primary"
+                            style={{ minHeight: "44px" }}
+                            onClick={() => router.post(`/admin/users/${user.id}/two-factor/approve`, {}, { preserveScroll: true })}
+                        >
+                            {t("account.two_factor.approve", undefined, "الموافقة على التحقق بخطوتين")}
+                        </button>
+                    );
+                },
             },
             {
                 key: "actions",

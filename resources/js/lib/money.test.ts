@@ -1,5 +1,9 @@
-import { describe, expect, it } from "vitest";
-import { changeLabel, currencyDigits, formatAmount, formatMoney, formatMoneyIsolated, parseAmount, percentChange, NO_PREVIOUS } from "./money";
+import { beforeEach, describe, expect, it } from "vitest";
+import { changeLabel, currencyDigits, formatAmount, formatMoney, formatMoneyIsolated, parseAmount, percentChange, NO_PREVIOUS, NO_PREVIOUS_EN } from "./money";
+
+beforeEach(() => {
+    document.documentElement.lang = "ar";
+});
 
 describe("parseAmount", () => {
     it("parses raw server strings and rejects junk", () => {
@@ -56,5 +60,12 @@ describe("month change", () => {
         expect(changeLabel("90", "120")).toBe("↓ \u206625%\u2069 عن الشهر السابق");
         expect(changeLabel("-50", "-100")).toBe("↑ \u206650%\u2069 عن الشهر السابق");
         expect(changeLabel("100", "100")).toBe("بدون تغيير عن الشهر السابق");
+    });
+    it("English locale uses Latin currency codes and English change copy", () => {
+        document.documentElement.lang = "en";
+        expect(formatMoney("0.00", "SYP")).toBe("0 SYP");
+        expect(changeLabel("100", "0.00")).toBe(NO_PREVIOUS_EN);
+        expect(changeLabel("150", "100")).toBe("↑ \u206650%\u2069 vs last month");
+        expect(changeLabel("100", "100")).toBe("No change vs last month");
     });
 });

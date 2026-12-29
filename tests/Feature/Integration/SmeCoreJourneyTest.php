@@ -73,7 +73,7 @@ class SmeCoreJourneyTest extends TestCase
         $this->assertSame('posted', $transaction->status->value);
 
         $this->actingAs($sme)->post(route('enterprises.documents.store', $enterprise), [
-            'file' => UploadedFile::fake()->create('receipt.pdf', 30, 'application/pdf'),
+            'file' => UploadedFile::fake()->createWithContent('receipt.pdf', "%PDF-1.4\n%beacon-test\n"),
             'title' => 'إيصال بيع',
             'transaction' => $transaction->public_id,
         ])->assertRedirect();

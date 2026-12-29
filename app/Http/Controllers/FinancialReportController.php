@@ -35,10 +35,23 @@ class FinancialReportController extends Controller
             'enterprise' => ['public_id' => $enterprise->public_id, 'business_name' => $enterprise->business_name],
             'report' => $service->generate($key, $enterprise, $from, $to, $basis)->toArray(),
             'filters' => ['report' => $key, 'from' => $from->toDateString(), 'to' => $to->toDateString(), 'basis' => $basis],
-            'reports' => collect(FinancialReportService::REPORTS)->map(fn ($l, $v) => ['value' => $v, 'label' => $l])->values(),
-            'bases' => collect(FinancialReportService::BASES)->map(fn ($l, $v) => ['value' => $v, 'label' => $l])->values(),
+            'reports' => collect(FinancialReportService::reportLabels())->map(fn ($l, $v) => ['value' => $v, 'label' => $l])->values(),
+            'bases' => collect(FinancialReportService::basisLabels())->map(fn ($l, $v) => ['value' => $v, 'label' => $l])->values(),
             'print' => $request->boolean('print'),
             'can_export' => $request->user()->can('reports.export', $enterprise),
+            'can_close_period' => $request->user()->can('update', $enterprise)
+                && in_array($request->user()->role, [\App\Enums\UserRole::BeaconAdmin, \App\Enums\UserRole::BeaconAdvisor, \App\Enums\UserRole::SmeUser], true),
+            'can_reopen_period' => $request->user()->role === \App\Enums\UserRole::BeaconAdmin,
+            'financial_periods' => \App\Models\FinancialPeriod::query()
+                ->where('enterprise_id', $enterprise->id)
+                ->whereNotNull('closed_at')
+                ->orderByDesc('period_start')
+                ->get()
+                ->map(fn ($period) => [
+                    'id' => $period->id,
+                    'period_start' => $period->period_start?->toDateString(),
+                    'period_end' => $period->period_end?->toDateString(),
+                ]),
         ]);
     }
 

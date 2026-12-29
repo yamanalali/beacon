@@ -39,6 +39,7 @@ function escalationLabel(status: string, t: ReturnType<typeof useT>): [string, S
         open: [t("ai.escalation.status.open", undefined, "مفتوح"), "warning"],
         answered: [t("ai.escalation.status.answered", undefined, "تمت الإجابة"), "success"],
         closed: [t("ai.escalation.status.closed", undefined, "مغلق"), "neutral"],
+        returned: [t("ai.escalation.status.returned", undefined, "أُعيد فتحه"), "warning"],
     };
     return map[status] ?? [status, "neutral"];
 }

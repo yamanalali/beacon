@@ -33,6 +33,7 @@ class VoiceDraftTest extends TestCase
         $this->setUpFakeAi();
         // Isolate from local .env (AI_STT_DRIVER=provider / low AI_VOICE_RATE).
         config([
+            'ai.driver' => 'fake',
             'ai.voice.enabled' => true,
             'ai.voice.stt_driver' => 'whisper',
             'ai.voice_rate_per_minute' => 1000,

@@ -10,6 +10,7 @@ import { useT } from "../../Hooks/useT";
 type Props = {
     mfa: {
         confirmed: boolean;
+        awaiting_approval?: boolean;
         pending: boolean;
         qr_svg: string | null;
         setup_key: string | null;
@@ -31,7 +32,9 @@ export default function TwoFactor({ mfa, recovery_codes }: Props) {
         confirm.post("/account/two-factor/confirm", { onFinish: () => confirm.reset("code") });
     }
 
-    const statusLabel = mfa.confirmed
+    const statusLabel = mfa.awaiting_approval
+        ? t("account.two_factor.status.awaiting_approval", undefined, "بانتظار موافقة مدير بيكون")
+        : mfa.confirmed
         ? t("account.two_factor.status.enabled", undefined, "التحقق مفعّل")
         : mfa.pending
           ? t("account.two_factor.status.pending", undefined, "بانتظار تأكيد التفعيل")
@@ -73,6 +76,12 @@ export default function TwoFactor({ mfa, recovery_codes }: Props) {
                                     )}
                                 </div>
                             )}
+
+                            {mfa.awaiting_approval ? (
+                                <div className="alert alert-warning" role="status">
+                                    {t("account.two_factor.awaiting_approval", undefined, "تم إعداد التحقق بخطوتين، وهو بانتظار موافقة مدير بيكون.")}
+                                </div>
+                            ) : null}
 
                             {mfa.confirmed ? (
                                 <section>

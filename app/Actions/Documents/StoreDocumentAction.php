@@ -17,7 +17,7 @@ class StoreDocumentAction
 {
     public function __construct(private readonly RecordAuditLog $audit) {}
 
-    public function execute(User $actor, Enterprise $enterprise, UploadedFile $file, ?string $title, ?FinancialTransaction $transaction): Document
+    public function execute(User $actor, Enterprise $enterprise, UploadedFile $file, ?string $title, ?FinancialTransaction $transaction, ?string $documentType = null): Document
     {
         abort_unless($actor->can('upload', [Document::class, $enterprise]), 403);
         abort_if($transaction !== null && $transaction->enterprise_id !== $enterprise->id, 404);
@@ -28,7 +28,7 @@ class StoreDocumentAction
         $path = $file->storeAs('enterprises/'.$enterprise->id.'/documents', Str::random(40).'.'.$extension, $disk);
 
         try {
-            return DB::transaction(function () use ($actor, $enterprise, $file, $title, $transaction, $disk, $path): Document {
+            return DB::transaction(function () use ($actor, $enterprise, $file, $title, $transaction, $disk, $path, $documentType): Document {
                 $document = new Document;
                 $document->enterprise_id = $enterprise->id;
                 $document->financial_transaction_id = $transaction?->id;
@@ -39,6 +39,8 @@ class StoreDocumentAction
                 $document->mime_type = (string) $file->getMimeType();
                 $document->size = (int) $file->getSize();
                 $document->uploaded_by = $actor->id;
+                $document->document_type = $documentType;
+                $document->retain_until = now()->addYears((int) \App\Support\BeaconSettings::get('document_retention_years', '5'))->toDateString();
                 $document->save();
 
                 $this->audit->record($actor, 'document.uploaded', $document, [

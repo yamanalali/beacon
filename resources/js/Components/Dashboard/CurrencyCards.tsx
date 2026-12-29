@@ -1,6 +1,6 @@
 import type { CurrencyTotals, SmeDashboardKpis } from "../../types/dashboard";
 import { useT } from "../../Hooks/useT";
-import { changeLabel, currencyName, currencySymbol, formatMoneyIsolated, NO_PREVIOUS } from "../../lib/money";
+import { changeLabel, currencyName, currencySymbol, formatMoneyIsolated, noPreviousLabel } from "../../lib/money";
 
 /** Server order is kept (default currency first); SYP is pinned first as well. Never converted between currencies. */
 export function orderCurrencies(items: CurrencyTotals[]): CurrencyTotals[] {
@@ -10,7 +10,7 @@ export function orderCurrencies(items: CurrencyTotals[]): CurrencyTotals[] {
 /** Hide the noisy “no previous month” line; only show real % changes. */
 export function trendLabel(current: string | number | null | undefined, previous: string | number | null | undefined): string | null {
     const label = changeLabel(current, previous);
-    return label === NO_PREVIOUS ? null : label;
+    return label === noPreviousLabel() ? null : label;
 }
 
 function CurrencyCard({ cur, prev }: { cur: CurrencyTotals; prev: CurrencyTotals | undefined }) {

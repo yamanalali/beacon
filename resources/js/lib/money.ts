@@ -17,6 +17,16 @@ export const CURRENCY_SYMBOLS: Record<string, string> = {
     TRY: "₺",
     GBP: "£",
 };
+/** Latin-friendly symbols when the UI locale is English. */
+export const CURRENCY_SYMBOLS_EN: Record<string, string> = {
+    SYP: "SYP",
+    USD: "$",
+    AED: "AED",
+    EUR: "€",
+    SAR: "SAR",
+    TRY: "TRY",
+    GBP: "£",
+};
 /** Arabic currency names for explanatory text. */
 export const CURRENCY_NAMES: Record<string, string> = {
     SYP: "الليرة السورية",
@@ -27,6 +37,24 @@ export const CURRENCY_NAMES: Record<string, string> = {
     TRY: "الليرة التركية",
     GBP: "الجنيه الإسترليني",
 };
+export const CURRENCY_NAMES_EN: Record<string, string> = {
+    SYP: "Syrian pound",
+    USD: "US dollar",
+    AED: "UAE dirham",
+    EUR: "Euro",
+    SAR: "Saudi riyal",
+    TRY: "Turkish lira",
+    GBP: "British pound",
+};
+
+/** UI language for money copy/symbols (reads <html lang>). */
+export function uiLocale(): "ar" | "en" {
+    if (typeof document !== "undefined") {
+        const lang = (document.documentElement.getAttribute("lang") || "ar").slice(0, 2).toLowerCase();
+        if (lang === "en") return "en";
+    }
+    return "ar";
+}
 /** Overrides of Intl minor units (SYP has 2 in ISO 4217 but is used without fractions). */
 const DIGIT_OVERRIDES: Record<string, number> = { SYP: 0 };
 
@@ -50,11 +78,15 @@ export function parseAmount(value: string | number | null | undefined): number |
 export function currencySymbol(currency: string | null | undefined): string {
     if (!currency) return "";
     const c = currency.toUpperCase();
-    return SYMBOL_MODE === "code" ? c : (CURRENCY_SYMBOLS[c] ?? c);
+    if (SYMBOL_MODE === "code") return c;
+    if (uiLocale() === "en") return CURRENCY_SYMBOLS_EN[c] ?? c;
+    return CURRENCY_SYMBOLS[c] ?? c;
 }
 
 export function currencyName(currency: string): string {
-    return CURRENCY_NAMES[currency.toUpperCase()] ?? currency.toUpperCase();
+    const c = currency.toUpperCase();
+    if (uiLocale() === "en") return CURRENCY_NAMES_EN[c] ?? c;
+    return CURRENCY_NAMES[c] ?? c;
 }
 
 const digitsCache = new Map<string, number>();
@@ -115,13 +147,22 @@ export function percentChange(current: string | number | null | undefined, previ
 }
 
 export const NO_PREVIOUS = "لا توجد بيانات للشهر السابق";
+export const NO_PREVIOUS_EN = "No data for previous month";
 
-/** "↑ 12.5% عن الشهر السابق" / "↓ 3% …" / "بدون تغيير عن الشهر السابق" / NO_PREVIOUS. */
+export function noPreviousLabel(): string {
+    return uiLocale() === "en" ? NO_PREVIOUS_EN : NO_PREVIOUS;
+}
+
+/** "↑ 12.5% vs last month" / Arabic equivalent / unchanged / no-previous. */
 export function changeLabel(current: string | number | null | undefined, previous: string | number | null | undefined): string {
     const pct = percentChange(current, previous);
-    if (pct === null) return NO_PREVIOUS;
+    const en = uiLocale() === "en";
+    if (pct === null) return noPreviousLabel();
     const r = Math.round(pct * 10) / 10;
-    if (r === 0) return "بدون تغيير عن الشهر السابق";
+    if (r === 0) return en ? "No change vs last month" : "بدون تغيير عن الشهر السابق";
     const v = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(Math.abs(r));
-    return `${r > 0 ? "↑" : "↓"} \u2066${v}%\u2069 عن الشهر السابق`;
+    const arrow = r > 0 ? "↑" : "↓";
+    return en
+        ? `${arrow} \u2066${v}%\u2069 vs last month`
+        : `${arrow} \u2066${v}%\u2069 عن الشهر السابق`;
 }

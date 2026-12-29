@@ -70,6 +70,21 @@ export function ProgrammeOverview({ programme }: { programme: BeaconProgrammeDat
                     ))}
                 </div>
             </section>
+            {k.beacon_requested_indicators && k.beacon_requested_indicators.length > 0 ? (
+                <SectionCard title={t("dashboard.beacon.requested_indicators", undefined, "المؤشرات التي طلبتها بيكون")}>
+                    <ul className="list-group list-group-flush">
+                        {k.beacon_requested_indicators.map((indicator) => (
+                            <li key={indicator.key} className="list-group-item px-0 d-flex justify-content-between gap-3">
+                                <span>
+                                    <span className="d-block fw-semibold">{indicator.label}</span>
+                                    <small className="text-body-secondary">{indicator.basis}</small>
+                                </span>
+                                <strong><bdi dir="ltr">{indicator.count === null ? "—" : indicator.count}</bdi></strong>
+                            </li>
+                        ))}
+                    </ul>
+                </SectionCard>
+            ) : null}
             <div className="row g-3">
                 <div className="col-12 col-lg-5 d-flex flex-column gap-3">
                     <SectionCard title={t("dashboard.beacon.referrals_by_status", undefined, "الإحالات حسب الحالة")}>

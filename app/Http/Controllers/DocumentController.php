@@ -82,7 +82,14 @@ class DocumentController extends Controller
                 ->firstOrFail();
         }
 
-        $document = $action->execute($request->user(), $enterprise, $request->file('file'), $request->input('title'), $transaction);
+        $document = $action->execute(
+            $request->user(),
+            $enterprise,
+            $request->file('file'),
+            $request->input('title'),
+            $transaction,
+            $request->input('document_type') ?: ($request->boolean('extract') ? 'receipt' : null),
+        );
 
         // Always expose the new document's public id so the UI never has to diff lists.
         $request->session()->flash('created_document_id', $document->public_id);
@@ -253,6 +260,14 @@ class DocumentController extends Controller
             'can_download' => $user?->permission('export', true) ?? false,
             'can_archive' => $user?->can('archive', $document) ?? false,
             'title' => $document->title,
+            'document_type' => $document->document_type,
+            'document_type_label' => match ($document->document_type) {
+                'invoice' => 'فاتورة',
+                'receipt' => 'إيصال',
+                'license' => 'ترخيص',
+                default => null,
+            },
+            'retain_until' => $document->retain_until,
             'mime_type' => $document->mime_type,
             'is_image' => str_starts_with($document->mime_type, 'image/'),
             'is_previewable' => $document->isPreviewable(),

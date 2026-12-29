@@ -7,6 +7,7 @@ import { PageHeader } from "../../Components/Common/PageHeader";
 import { EmptyState } from "../../Components/Feedback/EmptyState";
 import { SearchInput } from "../../Components/Navigation/SearchInput";
 import { useT } from "../../Hooks/useT";
+import { governorateLabels } from "../../lib/governorates";
 
 type EnterpriseRow = {
     public_id: string;
@@ -26,9 +27,12 @@ type Paginator = {
 };
 
 const locationLabels: Record<string, string> = {
-    damascus: "دمشق",
-    rural_damascus: "ريف دمشق",
-    daraa: "درعا",
+    ...governorateLabels((key, _replacements, fallback) => {
+        if (typeof document !== "undefined" && document.documentElement.lang === "en") {
+            return fallback ?? key;
+        }
+        return fallback ?? key;
+    }),
 };
 
 export default function Index({

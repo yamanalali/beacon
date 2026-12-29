@@ -66,7 +66,7 @@ class SmeDashboardData
         // TODO: BUSINESS DECISION REQUIRED - escalation status set (only "open" exists today).
         $openEscalations = AiEscalation::query()
             ->where('enterprise_id', $enterprise->id)
-            ->where('status', 'open')
+            ->awaitingStaff()
             ->count();
 
         $assessment = ReadinessAssessment::query()
@@ -110,14 +110,14 @@ class SmeDashboardData
         $alerts = [];
         if ($versionReviews > 0) {
             $alerts[] = ['key' => 'compliance_version_review', 'severity' => 'warning', 'count' => $versionReviews,
-                'title' => 'متطلبات امتثال محدثة تحتاج مراجعة', 'href' => route('enterprises.compliance.index', $enterprise)];
+                'title' => \App\Support\UiTranslations::get('dashboard.alert.compliance_version_review'), 'href' => route('enterprises.compliance.index', $enterprise)];
         }
         if ($overdue->isNotEmpty()) {
             $alerts[] = [
                 'key' => 'overdue_compliance',
                 'severity' => 'danger',
                 'count' => $overdue->count(),
-                'title' => 'مواعيد امتثال متأخرة',
+                'title' => \App\Support\UiTranslations::get('dashboard.alert.overdue_compliance'),
                 // No overdue query filter on enterprises.compliance.index today.
                 'href' => route('enterprises.compliance.index', $enterprise),
             ];
@@ -127,7 +127,7 @@ class SmeDashboardData
                 'key' => 'pending_reviews',
                 'severity' => 'warning',
                 'count' => $pendingExtractions,
-                'title' => 'فواتير بانتظار المراجعة',
+                'title' => \App\Support\UiTranslations::get('dashboard.alert.pending_reviews'),
                 // Same filter as the count above (ReceiptExtraction::pendingReview).
                 'href' => route('enterprises.extractions.pending', $enterprise),
             ];
@@ -137,7 +137,7 @@ class SmeDashboardData
                 'key' => 'open_escalations',
                 'severity' => 'info',
                 'count' => $openEscalations,
-                'title' => 'استفسارات مفتوحة',
+                'title' => \App\Support\UiTranslations::get('dashboard.alert.open_escalations'),
                 'href' => route('ai.pages.escalations.index', ['status' => 'open']),
             ];
         }

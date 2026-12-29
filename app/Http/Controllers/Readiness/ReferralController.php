@@ -187,7 +187,7 @@ class ReferralController extends Controller
                 'update' => $canManage && $referral->status === Referral::STATUS_DRAFT && $active === null,
                 'cancel' => $canManage && $referral->status === Referral::STATUS_DRAFT,
                 'mfi_transitions' => $isMfi ? (Referral::MFI_TRANSITIONS[$referral->status] ?? []) : [],
-                'record_outcome' => ($isMfi || $canManage) && $referral->status === Referral::STATUS_DECIDED,
+                'record_outcome' => $canManage && $referral->status === Referral::STATUS_DECIDED,
             ],
             'edit' => $canManage && $referral->status === Referral::STATUS_DRAFT && $active === null ? [
                 'disclosableItems' => config('readiness.disclosable_items'),
@@ -277,7 +277,7 @@ class ReferralController extends Controller
     public function recordOutcome(Request $request, Referral $referral): RedirectResponse
     {
         $actor = $request->user();
-        abort_unless(ReadinessAccess::mfiCanViewReferral($actor, $referral) || ReadinessAccess::canManageEnterprise($actor, $referral->enterprise), 403);
+        abort_unless($actor !== null && ReadinessAccess::canManageEnterprise($actor, $referral->enterprise), 403);
         abort_if($referral->status !== Referral::STATUS_DECIDED, 422, 'يجب صدور القرار قبل تسجيل النتيجة.');
         // TODO: BUSINESS DECISION REQUIRED - structured financing outcome fields (amount, product, etc.) are not defined; free-text note only.
         $data = $request->validate(['outcome_note' => ['required', 'string', 'max:5000']]);
@@ -294,7 +294,7 @@ class ReferralController extends Controller
         abort_unless(Gate::forUser($user)->allows(PageAccess::MFI_REFERRAL_INBOX), 403);
 
         $referrals = Referral::query()->where('mfi_institution_id', $user->mfi_institution_id)
-            ->whereNotIn('status', [Referral::STATUS_DRAFT, Referral::STATUS_CANCELLED])->with(['institution:id,name_ar', 'enterprise:id,business_name'])->orderByDesc('shared_at')->get()
+            ->whereNotIn('status', [Referral::STATUS_DRAFT, Referral::STATUS_CANCELLED])->with(['institution:id,name_ar', 'enterprise:id,business_name', 'inboxConsents'])->orderByDesc('shared_at')->get()
             ->filter(fn (Referral $r) => ReadinessAccess::mfiCanViewReferral($user, $r))
             ->map(fn (Referral $r) => $this->summary($r) + ['enterprise_name' => in_array('enterprise_profile', $r->disclosed_items ?? [], true) ? $r->enterprise->business_name : null])
             ->values();

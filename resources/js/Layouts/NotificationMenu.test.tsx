@@ -54,7 +54,7 @@ describe("NotificationMenu", () => {
         const details = container.querySelector("details");
         expect(details).toBeTruthy();
         details!.open = true;
-        expect(screen.getByRole("link", { name: "فتح صفحة الإشعارات" }).getAttribute("href")).toBe("/notifications/page");
+        expect(screen.getByRole("link", { name: "عرض كل الإشعارات" }).getAttribute("href")).toBe("/notifications/page");
         expect(screen.getByText("استفسار جديد")).toBeTruthy();
         expect(screen.getByText("موعد امتثال")).toBeTruthy();
     });

@@ -60,6 +60,8 @@ class AdvisoryMutationTest extends TestCase
                 'activity_date' => '2026-10-20',
                 'notes' => 'ملاحظة معدّلة',
                 'target_date' => '2026-11-05',
+                'responsible_user_id' => $advisor->id,
+                'status' => 'open',
             ])
             ->assertRedirect(route('enterprises.advisory.index', $enterprise))
             ->assertSessionHas('success', ui('flash.advisory_updated'));
@@ -93,6 +95,9 @@ class AdvisoryMutationTest extends TestCase
         $this->actingAs($advisor)
             ->put(route('advisory-activities.update', $activity), [
                 'activity_date' => '2026-10-20',
+                'notes' => 'ملاحظة',
+                'target_date' => '2026-11-05',
+                'status' => 'open',
                 'responsible_user_id' => $outsider->id,
             ])
             ->assertSessionHasErrors('responsible_user_id');

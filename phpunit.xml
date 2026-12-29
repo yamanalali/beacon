@@ -18,6 +18,7 @@
         </include>
     </source>
     <php>
+        <ini name="memory_limit" value="1G"/>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
@@ -32,5 +33,81 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <!-- Keep tests independent of the developer .env. -->
+        <env name="AI_ASSISTANT_RATE" value="" force="true"/>
+        <env name="AI_DRIVER" value="" force="true"/>
+        <env name="AI_OCR_DRIVER" value="" force="true"/>
+        <env name="AI_OCR_LINE_PASS" value="" force="true"/>
+        <env name="AI_OCR_LINE_PASS_MAX_LINES" value="" force="true"/>
+        <env name="AI_OCR_MIN_WIDTH" value="" force="true"/>
+        <env name="AI_OCR_OSD_MIN_CONFIDENCE" value="" force="true"/>
+        <env name="AI_OCR_PREPROCESS" value="" force="true"/>
+        <env name="AI_OCR_PREPROCESS_OSD" value="" force="true"/>
+        <env name="AI_OCR_RATE" value="" force="true"/>
+        <env name="AI_OCR_TABLE_PASS" value="" force="true"/>
+        <env name="AI_REVIEW_OLD_DATE_DAYS" value="" force="true"/>
+        <env name="AI_STT_DRIVER" value="" force="true"/>
+        <env name="AI_VOICE_ENABLED" value="" force="true"/>
+        <env name="AI_VOICE_MAX_KB" value="" force="true"/>
+        <env name="AI_VOICE_RATE" value="" force="true"/>
+        <env name="MAGICK_PATH" value="" force="true"/>
+        <env name="OPENAI_API_KEY" value="" force="true"/>
+        <env name="OPENAI_BASE_URL" value="" force="true"/>
+        <env name="OPENAI_CA_BUNDLE" value="" force="true"/>
+        <env name="OPENAI_CHAT_MODEL" value="" force="true"/>
+        <env name="OPENAI_MAX_TOKENS_CHAT" value="" force="true"/>
+        <env name="OPENAI_MAX_TOKENS_VISION" value="" force="true"/>
+        <env name="OPENAI_TIMEOUT" value="" force="true"/>
+        <env name="OPENAI_TRANSCRIPTION_MODEL" value="" force="true"/>
+        <env name="OPENAI_VISION_DETAIL" value="" force="true"/>
+        <env name="OPENAI_VISION_JPEG_QUALITY" value="" force="true"/>
+        <env name="OPENAI_VISION_MAX_EDGE" value="" force="true"/>
+        <env name="OPENAI_VISION_MODEL" value="" force="true"/>
+        <env name="OPENROUTER_API_KEY" value="" force="true"/>
+        <env name="OPENROUTER_APP_TITLE" value="" force="true"/>
+        <env name="OPENROUTER_BASE_URL" value="" force="true"/>
+        <env name="OPENROUTER_CA_BUNDLE" value="" force="true"/>
+        <env name="OPENROUTER_CHAT_MODEL" value="" force="true"/>
+        <env name="OPENROUTER_HTTP_REFERER" value="" force="true"/>
+        <env name="OPENROUTER_TIMEOUT" value="" force="true"/>
+        <env name="OPENROUTER_TRANSCRIPTION_MODE" value="" force="true"/>
+        <env name="OPENROUTER_TRANSCRIPTION_MODEL" value="" force="true"/>
+        <env name="OPENROUTER_VISION_MODEL" value="" force="true"/>
+        <env name="TESSERACT_PATH" value="" force="true"/>
+        <env name="TESSERACT_PSM" value="" force="true"/>
+        <env name="TESSERACT_TESSDATA_DIR" value="" force="true"/>
+        <env name="TESSERACT_TIMEOUT" value="" force="true"/>
+        <env name="WHISPER_CORRECT" value="" force="true"/>
+        <env name="WHISPER_MODEL" value="" force="true"/>
+        <env name="WHISPER_PATH" value="" force="true"/>
+        <env name="WHISPER_PROMPT" value="" force="true"/>
+        <env name="WHISPER_THREADS" value="" force="true"/>
+        <env name="WHISPER_TIMEOUT" value="" force="true"/>
+        <env name="BEACON_DPA_AI_ALLOWED_DATA" value="" force="true"/>
+        <env name="BEACON_DPA_AI_APPROVED" value="false" force="true"/>
+        <env name="BEACON_DPA_AI_REFERENCE" value="" force="true"/>
+        <env name="BEACON_DPA_BACKUP_ALLOWED_DATA" value="" force="true"/>
+        <env name="BEACON_DPA_BACKUP_APPROVED" value="false" force="true"/>
+        <env name="BEACON_DPA_BACKUP_REFERENCE" value="" force="true"/>
+        <env name="BEACON_DPA_EMAIL_ALLOWED_DATA" value="" force="true"/>
+        <env name="BEACON_DPA_EMAIL_APPROVED" value="false" force="true"/>
+        <env name="BEACON_DPA_EMAIL_REFERENCE" value="" force="true"/>
+        <env name="BEACON_DPA_INSIGHTS_ALLOWED_DATA" value="" force="true"/>
+        <env name="BEACON_DPA_INSIGHTS_APPROVED" value="false" force="true"/>
+        <env name="BEACON_DPA_INSIGHTS_REFERENCE" value="" force="true"/>
+        <env name="BEACON_DPA_OCR_ALLOWED_DATA" value="" force="true"/>
+        <env name="BEACON_DPA_OCR_APPROVED" value="false" force="true"/>
+        <env name="BEACON_DPA_OCR_REFERENCE" value="" force="true"/>
+        <env name="BEACON_DPA_STT_ALLOWED_DATA" value="" force="true"/>
+        <env name="BEACON_DPA_STT_APPROVED" value="false" force="true"/>
+        <env name="BEACON_DPA_STT_REFERENCE" value="" force="true"/>
+        <env name="BEACON_ADMIN_MFA" value="false" force="true"/>
+        <env name="BEACON_FORCE_HTTPS" value="false" force="true"/>
+        <env name="BEACON_BACKUP_ENABLED" value="false" force="true"/>
+        <env name="DEMO_PASSWORD" value="" force="true"/>
+        <env name="APP_LOCALE" value="ar" force="true"/>
+        <env name="APP_FALLBACK_LOCALE" value="en" force="true"/>
+        <env name="DOCUMENTS_DISK" value="local" force="true"/>
+        <env name="FILESYSTEM_DISK" value="local" force="true"/>
     </php>
 </phpunit>

@@ -247,7 +247,7 @@ function Row({ item, enterprise, statuses, canUpdate }: { item: Item; enterprise
                 <div className="alert alert-warning py-2" role="status">
                     {t(
                         "compliance.enterprise.version_review",
-                        { recorded: item.recorded_version_number, status: item.recorded_status_label },
+                        { recorded: item.recorded_version_number ?? "", status: item.recorded_status_label ?? "" },
                         `صدر إصدار جديد يحتاج مراجعة. حالة الإصدار ${item.recorded_version_number}: ${item.recorded_status_label}؛ لم تُعتمد للإصدار الحالي.`,
                     )}
                 </div>
@@ -299,7 +299,7 @@ export default function Enterprise({ enterprise, items, statuses, canUpdate }: P
                         </span>
                     </div>
                 ) : null}
-                <SectionCard title={t("compliance.enterprise.requirements", undefined, "المتطلبات")}>
+                <SectionCard title={t("compliance.enterprise.requirements_list", undefined, "المتطلبات")}>
                     {items.length === 0 ? (
                         <EmptyState icon="bi-shield-check" title={t("compliance.enterprise.empty", undefined, "لا توجد متطلبات منشورة بعد")} description={t("compliance.enterprise.empty_hint", undefined, "ستظهر هنا المتطلبات التي تنطبق على منشأتك عند نشرها من بيكون.")} />
                     ) : (
@@ -307,13 +307,7 @@ export default function Enterprise({ enterprise, items, statuses, canUpdate }: P
                             {items.map((item) => (
                                 <Row
                                     key={`${item.requirement_public_id}-${item.version.version_number}-${item.status}-${item.due_date}-${item.latest_submission?.id ?? "none"}`}
-                                    item={{
-                                        requires_document: false,
-                                        can_upload: false,
-                                        can_review: false,
-                                        latest_submission: null,
-                                        ...item,
-                                    }}
+                                    item={item}
                                     enterprise={enterprise}
                                     statuses={statuses}
                                     canUpdate={canUpdate}

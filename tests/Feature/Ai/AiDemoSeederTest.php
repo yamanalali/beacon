@@ -53,7 +53,8 @@ class AiDemoSeederTest extends TestCase
         $this->assertGreaterThanOrEqual(1, KnowledgeArticle::query()->where('topic', 'business_planning')->currentlyApproved()->count());
         $this->assertSame(1, AiEscalation::query()->count());
         $sme = User::query()->where('email', 'sme@beacon.test')->sole();
-        $this->assertSame(1, $sme->notifications()->count());
+        // Immediate compliance reminders notify the SME about each incomplete requirement that is due or overdue.
+        $this->assertSame(2, $sme->notifications()->where('type', \App\Notifications\ComplianceDeadlineReminder::class)->count());
         $this->assertNotNull(AiEscalation::query()->sole()->enterprise_id);
 
         $esc = AiEscalation::query()->sole();

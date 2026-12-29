@@ -74,6 +74,9 @@ export type DocumentRow = {
     uploaded_at: string | null;
     uploader_name: string | null;
     transaction_public_id: string | null;
+    document_type?: string | null;
+    document_type_label?: string | null;
+    retain_until?: string | null;
 };
 
 /** Expense/income suggestion on Extractions/Show (and voice drafts). Suggestion only; user confirms. */

@@ -6,6 +6,7 @@ import { TextInput } from "../../Components/Forms/TextInput";
 import { SelectInput } from "../../Components/Forms/SelectInput";
 import { ChoiceCards, type ChoiceOption } from "../../Components/Forms/ChoiceCards";
 import { FormError } from "../../Components/Forms/FormError";
+import { governorateOptions } from "../../lib/governorates";
 import "../../../css/enterprise-edit.css";
 
 type EnterpriseProfile = {
@@ -109,22 +110,16 @@ function TextAreaField({
 }
 
 const defaultRegistrationOptions: ChoiceOption[] = [
-    { value: "unregistered", label: "غير مسجّلة", hint: "لا يوجد سجل أو ترخيص ساري حتى الآن" },
+    { value: "unregistered", label: "غير رسمية", hint: "لا يوجد سجل أو ترخيص ساري حتى الآن" },
     { value: "in_progress", label: "قيد التسجيل", hint: "بدأت إجراءات التسجيل ولم تكتمل" },
     { value: "partial", label: "مسجّلة جزئياً", hint: "بعض الوثائق أو التسجيلات موجودة فقط" },
     { value: "registered", label: "مسجّلة", hint: "التسجيل الأساسي مكتمل قدر الإمكان" },
 ];
 
 const defaultProgrammeOptions: ChoiceOption[] = [
-    { value: "onboarding", label: "التسجيل الأولي", hint: "المنشأة دخلت البرنامج وملء الملف الأساسي" },
-    { value: "baseline", label: "تقييم Baseline", hint: "استبيان Baseline قيد الاستكمال أو المراجعة" },
-    { value: "baseline_eligible", label: "مؤهلة بعد Baseline", hint: "اجتازت فحوصات أهلية Baseline" },
-    { value: "baseline_ineligible", label: "غير مؤهلة بعد Baseline", hint: "لم تستوفِ شروط الأهلية الحالية" },
-    { value: "records", label: "بناء السجلات المالية", hint: "التركيز على المعاملات والسجلات المالية" },
-    { value: "compliance", label: "الامتثال والوثائق", hint: "استكمال المتطلبات والوثائق النظامية" },
-    { value: "readiness", label: "الجاهزية للإحالة", hint: "التحضير لملف الإحالة والتمويل" },
-    { value: "referral", label: "الإحالة التمويلية", hint: "إحالة فعّالة أو قيد المتابعة مع جهة تمويل" },
-    { value: "active_support", label: "متابعة ودعم", hint: "دعم استشاري مستمر بعد التقدم" },
+    { value: "pending_registration", label: "قيد التسجيل", hint: "المنشأة قيد التسجيل" },
+    { value: "registered", label: "مسجل", hint: "المنشأة مسجلة" },
+    { value: "cancelled", label: "ملغي", hint: "تسجيل المنشأة ملغي" },
 ];
 
 export default function Edit({
@@ -144,11 +139,7 @@ export default function Edit({
     const t = useT();
     const [activeSection, setActiveSection] = useState<SectionId>("business");
 
-    const locations = [
-        { value: "damascus", label: t("smes.location.damascus", undefined, "دمشق") },
-        { value: "rural_damascus", label: t("smes.location.rural_damascus", undefined, "ريف دمشق") },
-        { value: "daraa", label: t("smes.location.daraa", undefined, "درعا") },
-    ];
+    const locations = governorateOptions(t);
     const registrationOptions = options?.registration_status?.length
         ? options.registration_status
         : defaultRegistrationOptions;

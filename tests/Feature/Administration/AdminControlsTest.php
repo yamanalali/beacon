@@ -65,7 +65,7 @@ class AdminControlsTest extends TestCase
     public function test_disabled_currency_preserves_historical_corrections_and_payments(): void
     {
         [$enterprise, $user] = $this->enterprise();
-        $this->actingAs($user)->post(route('enterprises.transactions.store', $enterprise), $this->payload(['currency' => 'USD', 'payment_status' => 'unpaid']))->assertSessionHasNoErrors();
+        $this->actingAs($user)->post(route('enterprises.transactions.store', $enterprise), $this->payload(['currency' => 'USD', 'payment_status' => 'unpaid', 'exchange_rate' => '13000']))->assertSessionHasNoErrors();
         $transaction = FinancialTransaction::query()->sole();
         Currency::findOrFail('USD')->update(['enabled' => false]);
         $this->get(route('transactions.correct.edit', $transaction))->assertOk();
@@ -160,7 +160,7 @@ class AdminControlsTest extends TestCase
 
     public function test_admin_creates_hashed_single_use_invitation_and_guest_accepts_into_assigned_enterprise(): void
     {
-        [$enterprise] = $this->enterprise();
+        $enterprise = Enterprise::query()->create(['business_name' => 'Invited store', 'location' => 'damascus']);
         $this->actingAs($this->admin())->post('/admin/invitations', ['name' => 'Invited', 'email' => 'NEW@example.com', 'role' => 'sme_user', 'enterprise_id' => $enterprise->id])->assertSessionHasNoErrors()->assertSessionHas('invitation_link');
         $link = session('invitation_link');
         $token = basename($link);

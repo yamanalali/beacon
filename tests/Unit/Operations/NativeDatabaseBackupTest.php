@@ -64,7 +64,10 @@ class NativeDatabaseBackupTest extends TestCase
                 }
                 if (str_starts_with($argument, '--defaults-file=')) {
                     $defaults = explode('=', $argument, 2)[1];
-                    $this->assertSame(0600, fileperms($defaults) & 0777);
+                    // Windows does not implement POSIX permission bits.
+                    if (PHP_OS_FAMILY !== 'Windows') {
+                        $this->assertSame(0600, fileperms($defaults) & 0777);
+                    }
                     $this->assertStringContainsString('private-test-password', File::get($defaults));
                 }
             }

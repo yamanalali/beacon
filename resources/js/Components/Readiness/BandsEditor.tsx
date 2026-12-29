@@ -20,6 +20,7 @@ export function BandsEditor({ bands, ruleSetId, onChange, readOnly, onSaveRow, o
 
     return (
         <div data-testid="bands-editor" className="d-flex flex-column gap-3">
+            <p className="text-body-secondary mb-0">أسماء نتائج الجاهزية التي حددتها بيكون: مؤهل، قيد التأهيل، غير مؤهل. تحدد بيكون حدود الدرجات لكل اسم من هنا.</p>
             {list.length === 0 ? <p className="text-muted mb-0">{t("readiness.bands.empty", undefined, "لا توجد شرائح بعد. أضف شرائح تغطي النتيجة من 0 إلى 100.")}</p> : null}
             {list.map((b, i) => (
                 <div key={i} className="app-mobile-record" data-testid="band-row">

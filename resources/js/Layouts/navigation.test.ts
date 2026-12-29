@@ -21,7 +21,7 @@ test("groups follow fixed group order and stable key order, regardless of server
     const g = groupNavigation(sme);
     expect(g.map((x) => x.key)).toEqual(["enterprise", "ai"]);
     expect(g[0].items.map((i) => i.key)).toEqual(["transactions", "documents", "reports", "readiness"]);
-    expect(g[0].label).toBe("مساحة العمل");
+    expect(g[0].labelKey).toBe("nav.group.enterprise");
     expect(groupNavigation(technical).map((x) => x.key)).toEqual(["operations"]);
     expect(groupNavigation(technical)[0].items.map((i) => i.key)).toEqual(["operations.security", "operations.backups", "operations.data-control"]);
 });
@@ -47,7 +47,7 @@ test("icons by key, then server icon name, then fallback", () => {
 
 test("account group is omitted from sidebar/mobile (topbar menus only)", () => {
     const g = groupNavigation([item("x", "future"), item("account", "account"), item("notifications", "account")]);
-    expect(g.map((x) => [x.key, x.label])).toEqual([["future", null]]);
+    expect(g.map((x) => [x.key, x.labelKey])).toEqual([["future", null]]);
     expect(g.flatMap((x) => x.items.map((i) => i.key))).not.toContain("notifications");
 });
 

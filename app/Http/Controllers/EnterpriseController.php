@@ -94,11 +94,7 @@ class EnterpriseController extends Controller
         $user = $request->user();
         $search = $request->string('search')->trim()->toString();
 
-        $locationLabels = [
-            'damascus' => 'دمشق',
-            'rural_damascus' => 'ريف دمشق',
-            'daraa' => 'درعا',
-        ];
+        $locationLabels = \App\Support\SyrianGovernorates::arabic();
 
         $rows = Enterprise::query()
             ->notArchived()
@@ -262,7 +258,11 @@ class EnterpriseController extends Controller
                         'label' => $stage->label(),
                         'hint' => $stage->hint(),
                     ],
-                    EnterpriseProgrammeStage::cases(),
+                    array_values(array_filter(
+                        EnterpriseProgrammeStage::cases(),
+                        fn (EnterpriseProgrammeStage $stage) => $stage->isSelectable()
+                            || $stage->value === $payload['programme_stage'],
+                    )),
                 ),
             ],
         ]);

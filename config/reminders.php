@@ -3,13 +3,8 @@
 /*
  * Compliance-deadline reminders (rules §43).
  *
- * TODO: BUSINESS DECISION REQUIRED — notification channels and preferences.
- * Only the in-app "database" channel is implemented. Options: email, SMS,
- * WhatsApp, push; each needs approved wording, provider and opt-in rules.
- *
- * TODO: BUSINESS DECISION REQUIRED — how many days before a due date to
- * remind, and whether to repeat. Interim: one reminder per record, per due
- * date, per user, LEAD_DAYS before (default 7, configurable).
+ * Beacon decision: reminders are sent in-app and by email, immediately and
+ * then daily while the record is incomplete and due within LEAD_DAYS or overdue.
  *
  * TODO: BUSINESS DECISION REQUIRED — whether assigned Beacon advisors also
  * receive SME deadline reminders. Interim default: no (SME members only).

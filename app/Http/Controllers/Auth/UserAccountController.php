@@ -46,6 +46,8 @@ class UserAccountController extends Controller
                 'role' => $user->role->value,
                 'role_label' => $user->role->label(),
                 'is_active' => $user->is_active,
+                'two_factor_confirmed' => $user->two_factor_confirmed_at !== null,
+                'two_factor_approved' => $user->two_factor_approved_at !== null,
             ]);
 
         return Inertia::render('Administration/Users/Index', [

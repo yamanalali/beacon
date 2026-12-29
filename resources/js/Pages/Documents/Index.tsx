@@ -26,6 +26,17 @@ function useDocumentColumns(canExtract: boolean, t: ReturnType<typeof useT>): Co
                 ),
             },
             {
+                key: "document_type",
+                header: t("documents.type", undefined, "نوع المستند"),
+                cell: (doc) => doc.document_type_label ?? "—",
+            },
+            {
+                key: "retain_until",
+                header: t("documents.retain_until", undefined, "الاحتفاظ حتى"),
+                cell: (doc) => <bdi dir="ltr">{doc.retain_until ?? "—"}</bdi>,
+                hideOnMobile: true,
+            },
+            {
                 key: "uploaded_at",
                 header: t("documents.column.uploaded_at", undefined, "تاريخ الرفع"),
                 cell: (doc) => <bdi dir="ltr">{doc.uploaded_at ?? "—"}</bdi>,

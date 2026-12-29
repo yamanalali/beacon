@@ -10,7 +10,7 @@ class BeaconBackupPrune extends Command
 {
     protected $signature = 'beacon:backup:prune';
 
-    protected $description = 'Delete backups older than the approved retention period (refuses until a period is approved).';
+    protected $description = 'Kept for compatibility; Beacon keeps backups without automatic deletion.';
 
     public function handle(BackupService $service): int
     {

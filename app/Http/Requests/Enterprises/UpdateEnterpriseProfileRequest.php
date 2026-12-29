@@ -33,7 +33,7 @@ class UpdateEnterpriseProfileRequest extends FormRequest
         return [
             'business_name' => ['required', 'string', 'max:255'],
             'sector' => ['nullable', 'string', 'max:255'],
-            'location' => ['required', 'string', 'in:damascus,rural_damascus,daraa'],
+            'location' => ['required', 'string', Rule::in(\App\Support\SyrianGovernorates::codes())],
             'founding_date' => ['nullable', 'date'],
             'employee_count' => ['nullable', 'integer', 'min:0'],
             'female_employee_count' => ['nullable', 'integer', 'min:0'],

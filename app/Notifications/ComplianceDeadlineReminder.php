@@ -34,10 +34,18 @@ class ComplianceDeadlineReminder extends Notification implements ShouldQueue
         );
     }
 
-    /** TODO: BUSINESS DECISION REQUIRED — other channels; database only for now. */
     public function via(object $notifiable): array
     {
-        return ['database'];
+        return ['database', 'mail'];
+    }
+
+    public function toMail(object $notifiable): \Illuminate\Notifications\Messages\MailMessage
+    {
+        $data = $this->toArray($notifiable);
+
+        return (new \Illuminate\Notifications\Messages\MailMessage)
+            ->subject($data['title'])
+            ->line($data['message']);
     }
 
     public function toArray(object $notifiable): array

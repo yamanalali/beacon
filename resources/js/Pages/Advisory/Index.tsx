@@ -39,6 +39,7 @@ type AdvisoryPageProps = {
     canRecord: boolean;
     activities: ActivityRow[];
     followUps: FollowUpRow[];
+    responsiblePeople?: { id: number; name: string }[];
 };
 
 function statusTone(status: RecordStatus): StatusTone {
@@ -49,7 +50,7 @@ function RecordStatusBadge({ status, label }: { status: RecordStatus; label: str
     return <StatusBadge label={label} tone={statusTone(status)} />;
 }
 
-export default function Index({ enterprise, canRecord, activities, followUps }: AdvisoryPageProps) {
+export default function Index({ enterprise, canRecord, activities, followUps, responsiblePeople = [] }: AdvisoryPageProps) {
     const t = useT();
     const [editingActivity, setEditingActivity] = useState<ActivityRow | null>(null);
     const [editingFollowUp, setEditingFollowUp] = useState<FollowUpRow | null>(null);
@@ -135,6 +136,8 @@ export default function Index({ enterprise, canRecord, activities, followUps }: 
         notes: "",
         follow_up_description: "",
         target_date: "",
+        responsible_user_id: "",
+        status: "open",
     });
 
     const submit = () => {
@@ -194,9 +197,45 @@ export default function Index({ enterprise, canRecord, activities, followUps }: 
                                 error={form.errors.follow_up_description}
                                 help={t("advisory.follow_up_help", undefined, "اتركه فارغاً إذا لم يكن هناك إجراء لاحق.")}
                             />
+                            <div className="mb-3">
+                                <label htmlFor="responsible_user_id" className="form-label mb-1 fw-semibold">
+                                    {t("advisory.responsible", undefined, "المسؤول")}
+                                </label>
+                                <select
+                                    id="responsible_user_id"
+                                    name="responsible_user_id"
+                                    className="form-select"
+                                    style={{ minHeight: "48px", fontSize: "16px" }}
+                                    value={form.data.responsible_user_id}
+                                    onChange={(event) => form.setData("responsible_user_id", event.target.value)}
+                                    required
+                                >
+                                    <option value="">{t("advisory.choose_responsible", undefined, "اختر المسؤول")}</option>
+                                    {responsiblePeople.map((person) => (
+                                        <option key={person.id} value={person.id}>{person.name}</option>
+                                    ))}
+                                </select>
+                                {form.errors.responsible_user_id ? <div className="text-danger small mt-1">{form.errors.responsible_user_id}</div> : null}
+                            </div>
+                            <div className="mb-3">
+                                <label htmlFor="activity_status" className="form-label mb-1 fw-semibold">
+                                    {t("common.status", undefined, "الحالة")}
+                                </label>
+                                <select
+                                    id="activity_status"
+                                    name="status"
+                                    className="form-select"
+                                    style={{ minHeight: "48px", fontSize: "16px" }}
+                                    value={form.data.status}
+                                    onChange={(event) => form.setData("status", event.target.value)}
+                                >
+                                    <option value="open">{t("advisory.status_open", undefined, "مفتوحة")}</option>
+                                    <option value="completed">{t("advisory.status_completed", undefined, "مكتملة")}</option>
+                                </select>
+                            </div>
                             <TextInput
                                 id="target_date"
-                                label={t("advisory.target_date_optional", undefined, "التاريخ المستهدف (اختياري)")}
+                                label={t("advisory.target_date", undefined, "التاريخ المستهدف")}
                                 name="target_date"
                                 type="date"
                                 value={form.data.target_date}
@@ -217,7 +256,7 @@ export default function Index({ enterprise, canRecord, activities, followUps }: 
 
                 {canRecord && editingActivity ? (
                     <div className="mt-4">
-                        <ActivityEditForm key={editingActivity.id} activity={editingActivity} onClose={() => setEditingActivity(null)} />
+                        <ActivityEditForm key={editingActivity.id} activity={editingActivity} responsiblePeople={responsiblePeople} onClose={() => setEditingActivity(null)} />
                     </div>
                 ) : null}
 

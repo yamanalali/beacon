@@ -57,6 +57,7 @@ const SERVER_ICONS: Record<string, string> = {
     sparkles: "bi-stars", "life-buoy": "bi-life-preserver", "book-open": "bi-book", bell: "bi-bell", settings: "bi-gear",
     users: "bi-people", "scroll-text": "bi-journal-text", landmark: "bi-bank", shield: "bi-shield", database: "bi-database",
     lock: "bi-lock", user: "bi-person", monitor: "bi-display", "key-round": "bi-key",
+    "user-plus": "bi-person-plus", "credit-card": "bi-credit-card",
 };
 export function iconFor(item: Pick<NavigationItem, "key" | "icon">): string {
     return KEY_ICONS[item.key] ?? SERVER_ICONS[item.icon] ?? "bi-circle";

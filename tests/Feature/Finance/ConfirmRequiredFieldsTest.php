@@ -28,7 +28,7 @@ class ConfirmRequiredFieldsTest extends TestCase
 
     private const VALID = [
         'type' => 'expense', 'transaction_date' => '2021-01-22', 'amount' => '21.54',
-        'currency' => 'USD', 'category' => 'other_expense', 'payment_status' => 'paid',
+        'currency' => 'USD', 'category' => 'other_expense', 'payment_status' => 'paid', 'exchange_rate' => '13000',
     ];
 
     protected function setUp(): void
@@ -101,7 +101,7 @@ class ConfirmRequiredFieldsTest extends TestCase
         $this->assertDatabaseCount('financial_transactions', 1);
         // User-chosen USD wins over the suggested SYP / base currency.
         $this->assertDatabaseHas('financial_transactions', [
-            'type' => 'expense', 'currency' => 'USD', 'category' => 'other_expense', 'amount' => '21.54',
+            'type' => 'expense', 'currency' => 'USD', 'category' => 'other_expense', 'amount' => '21.54', 'exchange_rate' => '13000',
         ]);
         $this->assertSame('confirmed', $this->extraction->fresh()->status->value);
     }

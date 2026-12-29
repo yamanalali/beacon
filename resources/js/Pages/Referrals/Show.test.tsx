@@ -85,7 +85,7 @@ describe("Referrals/Show package", () => {
 
     it("shows notes in a notes card and hides empty ones", () => {
         render(<Show {...props} />);
-        const n = sectionByTitle("الملاحظات");
+        const n = sectionByTitle("ملاحظات");
         expect(n.textContent).toContain("أرسلوا كشف حساب");
         expect(n.textContent).toContain("تمت الموافقة");
         expect(n.textContent).not.toContain("القرار");

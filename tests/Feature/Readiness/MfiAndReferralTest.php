@@ -180,7 +180,8 @@ class MfiAndReferralTest extends TestCase
         $this->actingAs($mfi)->post(route('referrals.status', $referral), ['status' => 'outcome_recorded'])->assertSessionHasErrors('status');
         $this->actingAs($mfi)->post(route('referrals.status', $referral), ['status' => 'decided', 'note' => 'موافقة مبدئية'])->assertRedirect();
         $this->actingAs($sme)->post(route('referrals.outcome', $referral), ['outcome_note' => 'x'])->assertForbidden();
-        $this->actingAs($mfi)->post(route('referrals.outcome', $referral), ['outcome_note' => 'تم صرف التمويل'])->assertRedirect();
+        $this->actingAs($mfi)->post(route('referrals.outcome', $referral), ['outcome_note' => 'تم صرف التمويل'])->assertForbidden();
+        $this->actingAs($advisor)->post(route('referrals.outcome', $referral), ['outcome_note' => 'تم صرف التمويل'])->assertRedirect();
 
         $referral->refresh();
         $this->assertSame('outcome_recorded', $referral->status);

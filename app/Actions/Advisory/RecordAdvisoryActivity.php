@@ -16,9 +16,8 @@ class RecordAdvisoryActivity
     public function __construct(private CreateFollowUpAction $createFollowUpAction) {}
 
     /**
-     * TODO: BUSINESS DECISION REQUIRED
-     * Mandatory advisory fields are not confirmed. Only activity_date and the enterprise are required.
-     * Notes, responsible person, target date, and an optional follow-up stay optional until Beacon confirms the form.
+     * Required fields are enforced by StoreAdvisoryActivityRequest: date, notes,
+     * responsible person, target date and status. The follow-up stays optional.
      *
      * @param  array<string, mixed>  $attributes
      */
@@ -37,7 +36,7 @@ class RecordAdvisoryActivity
             $activity->notes = $this->blankToNull($attributes['notes'] ?? null);
             $activity->responsible_user_id = $attributes['responsible_user_id'] ?? null;
             $activity->target_date = $attributes['target_date'] ?? null;
-            $activity->status = AdvisoryRecordStatus::Open;
+            $activity->status = AdvisoryRecordStatus::from($attributes['status'] ?? AdvisoryRecordStatus::Open->value);
             $activity->created_by = $actor->id;
             $activity->save();
 

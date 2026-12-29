@@ -48,6 +48,24 @@ class EnterpriseComplianceRecord extends Model
         return ['due_date' => 'date'];
     }
 
+    protected static function booted(): void
+    {
+        static::saved(function (EnterpriseComplianceRecord $record): void {
+            if ($record->due_date === null || $record->status === self::STATUS_COMPLETED) {
+                return;
+            }
+            if (! $record->wasRecentlyCreated && ! $record->wasChanged('due_date')) {
+                return;
+            }
+
+            try {
+                app(\App\Reminders\ComplianceDeadlineReminderService::class)->run();
+            } catch (\Throwable $exception) {
+                report($exception);
+            }
+        });
+    }
+
     public function version(): BelongsTo
     {
         return $this->belongsTo(ComplianceRequirementVersion::class, 'compliance_requirement_version_id');

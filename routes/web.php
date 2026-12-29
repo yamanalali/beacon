@@ -40,6 +40,7 @@ foreach ([
     __DIR__.'/operations.php',
     __DIR__.'/administration.php',
     __DIR__.'/readiness.php',
+    __DIR__.'/decisions.php',
 ] as $routeFile) {
     if (file_exists($routeFile)) {
         require $routeFile;

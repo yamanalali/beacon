@@ -119,6 +119,7 @@ class ReadinessAdminController extends Controller
                 ->each(fn (ReadinessRuleSet $old) => $old->update(['status' => ReadinessRuleSet::STATUS_RETIRED]));
             $ruleSet->update(['status' => ReadinessRuleSet::STATUS_PUBLISHED, 'published_by' => $actor->id, 'published_at' => now()]);
             $this->audit->record($actor, 'readiness.rule_set_published', $ruleSet, ['version_number' => $ruleSet->version_number, 'change_summary' => $ruleSet->change_summary]);
+            app(\App\Actions\Readiness\CreateAssessmentsForPublishedRules::class)->execute($ruleSet->fresh(), $actor);
         });
 
         return redirect()->route('admin.readiness.index');

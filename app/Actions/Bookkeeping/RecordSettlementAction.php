@@ -31,6 +31,12 @@ class RecordSettlementAction
             $locked = FinancialTransaction::query()->lockForUpdate()->with('settlements')->findOrFail($transaction->id);
             abort_unless($locked->status === TransactionStatus::Posted, 409);
 
+            if (\App\Models\FinancialPeriod::isClosed($locked->enterprise_id, (string) $data['settlement_date'])) {
+                throw ValidationException::withMessages([
+                    'settlement_date' => 'هذه الفترة المالية مغلقة، ولا يمكن تسجيل دفعة بتاريخ داخلها.',
+                ]);
+            }
+
             $amountMinor = Money::toMinor($data['amount']);
             $outstanding = $locked->outstandingMinor();
 

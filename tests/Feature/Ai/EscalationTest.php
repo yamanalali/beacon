@@ -90,7 +90,7 @@ class EscalationTest extends TestCase
 
         $this->assertDatabaseHas('ai_escalations', [
             'public_id' => $id,
-            'status' => AiEscalation::STATUS_ANSWERED,
+            'status' => AiEscalation::STATUS_CLOSED,
             'replied_by' => $assigned->id,
             'staff_reply' => 'صنّف الإيجار كمصروف تشغيلي مع إيصال الإيجار.',
         ]);
@@ -102,7 +102,7 @@ class EscalationTest extends TestCase
         $this->get(route('ai.pages.escalations.show', $id))
             ->assertInertia(fn ($page) => $page
                 ->where('escalation.can_reply', false)
-                ->where('escalation.status', 'answered')
+                ->where('escalation.status', 'closed')
                 ->where('escalation.staff_reply', 'صنّف الإيجار كمصروف تشغيلي مع إيصال الإيجار.'));
 
         $this->post(route('ai.pages.escalations.reply', $id), [
@@ -138,7 +138,7 @@ class EscalationTest extends TestCase
             function (EscalationOpenedNotification $n, array $channels) use ($id, $e) {
                 return $n->escalationPublicId === $id
                     && $n->enterprisePublicId === $e->public_id
-                    && $channels === ['database'];
+                    && $channels === ['database', 'mail'];
             },
         );
         Notification::assertNotSentTo($unassigned, EscalationOpenedNotification::class);

@@ -53,6 +53,8 @@ export type ReviewFormData = {
     invoice_number: string;
     /** Optional line items (editor rows); sent as `items[]` via reviewPayload. */
     items: ItemRow[];
+    exchange_rate?: string;
+    tax_amount?: string;
 };
 
 /** Submit payload: editor rows → `items[]` (fully empty rows dropped). */
@@ -133,6 +135,8 @@ export function initialReviewData(draft: TransactionDraft, type: string, options
         description: typeof draft.suggested_note === "string" && draft.suggested_note.trim() !== "" ? draft.suggested_note : "",
         invoice_number: typeof draft.suggested_invoice_number === "string" ? draft.suggested_invoice_number.trim() : "",
         items: rowsFromSuggested(draft.suggested_items),
+        exchange_rate: "",
+        tax_amount: "",
     };
 }
 
@@ -246,6 +250,19 @@ export function ReviewForm({
                 ) : null}
                 </div>
             </div>
+            {data.currency === "USD" ? (
+                <TextInput
+                    id="review_exchange_rate"
+                    name="exchange_rate"
+                    label={t("transactions.form.exchange_rate", undefined, "سعر الصرف مقابل الليرة بتاريخ العملية")}
+                    value={data.exchange_rate ?? ""}
+                    onChange={(v) => setData({ exchange_rate: v })}
+                    inputMode="decimal"
+                    required
+                    help={t("transactions.form.exchange_rate_help", undefined, "يُدخل سعر الصرف يدوياً بتاريخ العملية.")}
+                    error={errors.exchange_rate}
+                />
+            ) : null}
             <TextInput id="transaction_date" name="transaction_date" type="date" label={t("common.date", undefined, "التاريخ")} required placeholder={t("transactions.review.choose", undefined, "اختر")} value={data.transaction_date} onChange={(v) => setData({ transaction_date: v })} error={errors.transaction_date} />
             <Suggested show={isPrefilled(draft.suggested_date, data.transaction_date)} />
             {draft.date_defaulted_today && isPrefilled(draft.suggested_date, data.transaction_date) ? (
@@ -275,6 +292,15 @@ export function ReviewForm({
             <TextInput id="invoice_number" name="invoice_number" label={t("transactions.review.invoice_number", undefined, "رقم الفاتورة")} value={data.invoice_number}
                 onChange={(v) => setData({ invoice_number: v, description: withInvoicePrefix(data.description, v) })} />
             <Suggested show={isPrefilled(draft.suggested_invoice_number, data.invoice_number)} />
+            <TextInput
+                id="review_tax_amount"
+                name="tax_amount"
+                label={t("transactions.form.tax_amount", undefined, "الضريبة (اختياري)")}
+                value={data.tax_amount ?? ""}
+                onChange={(v) => setData({ tax_amount: v })}
+                inputMode="decimal"
+                error={errors.tax_amount}
+            />
             <TextInput id="description" name="description" label={t("transactions.review.note_optional", undefined, "ملاحظة (اختياري)")} value={data.description} onChange={(v) => setData({ description: v })} error={errors.description} />
             <Suggested show={isPrefilled(draft.suggested_note, data.description)} />
 

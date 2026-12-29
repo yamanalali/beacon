@@ -5,6 +5,7 @@ namespace App\Http\Requests\Advisory;
 use App\Enums\UserRole;
 use App\Models\Enterprise;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreAdvisoryActivityRequest extends FormRequest
 {
@@ -29,9 +30,10 @@ class StoreAdvisoryActivityRequest extends FormRequest
     {
         return [
             'activity_date' => ['required', 'date'],
-            'notes' => ['nullable', 'string'],
-            'responsible_user_id' => ['nullable', 'integer', 'exists:users,id'],
-            'target_date' => ['nullable', 'date'],
+            'notes' => ['required', 'string'],
+            'responsible_user_id' => ['required', 'integer', 'exists:users,id'],
+            'target_date' => ['required', 'date'],
+            'status' => ['required', Rule::in(['open', 'completed'])],
             'follow_up_description' => ['nullable', 'string', 'max:255'],
         ];
     }

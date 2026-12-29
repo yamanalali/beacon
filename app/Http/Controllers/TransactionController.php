@@ -237,6 +237,13 @@ class TransactionController extends Controller
         $template = empty($input['copy_from']) ? null : FinancialTransaction::query()->posted()
             ->where('enterprise_id', $enterprise->id)->where('public_id', $input['copy_from'])->with(['items', 'settlements'])->firstOrFail();
 
+        $subscriptionBlock = null;
+        try {
+            app(\App\Services\Subscriptions\SubscriptionService::class)->assertCanAddOperation($enterprise);
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $subscriptionBlock = $exception->errors()['subscription'][0] ?? null;
+        }
+
         return Inertia::render('Transactions/Form', [
             'enterprise' => $this->enterpriseProps($enterprise),
             'options' => $this->options(),
@@ -244,6 +251,7 @@ class TransactionController extends Controller
             'template' => $template ? $this->row($template) + self::itemsProps($template) : null,
             'counterparties' => $this->counterparties($enterprise),
             'requires_approval' => $request->user()->permission('require_approval', false),
+            'subscription_block_message' => $subscriptionBlock,
         ]);
     }
 

@@ -144,27 +144,69 @@ class BackupService
     }
 
     /**
-     * Deletes backup files older than the approved retention period. Refuses to run until Beacon approves a period.
-     * Always keeps the newest successful backup.
+     * Decrypts a backup archive into a new, empty directory for a restoration exercise.
+     * Never writes to the live database or the private documents disk.
      *
+     * @return array<string, mixed> the backup manifest
+     */
+    public function extract(string $archive, string $destination): array
+    {
+        if (! File::isFile($archive)) {
+            throw new RuntimeException('Backup file not found.');
+        }
+        if (File::exists($destination) && (! File::isDirectory($destination) || ! File::isEmptyDirectory($destination))) {
+            throw new RuntimeException('Destination must be a new or empty directory.');
+        }
+
+        $plain = base64_decode($this->encrypter()->decryptString(File::get($archive)), true);
+        if ($plain === false) {
+            throw new RuntimeException('Backup archive is corrupted.');
+        }
+
+        $work = $this->tempDir();
+        $zipPath = $work.'.zip';
+        try {
+            File::put($zipPath, $plain);
+            $zip = new ZipArchive;
+            if ($zip->open($zipPath) !== true) {
+                throw new RuntimeException('Backup archive cannot be opened.');
+            }
+            $zip->extractTo($work);
+            $zip->close();
+
+            $manifest = json_decode(File::get($work.'/manifest.json'), true, flags: JSON_THROW_ON_ERROR);
+            foreach ($manifest['documents'] as $document) {
+                $path = $work.'/documents/'.$document['path'];
+                if (! File::isFile($path) || ! hash_equals($document['sha256'], hash_file('sha256', $path))) {
+                    throw new RuntimeException('A document in the backup failed its checksum.');
+                }
+            }
+            if (($manifest['format'] ?? 1) === 2) {
+                $dump = $work.'/'.basename((string) $manifest['database']['file']);
+                if (! File::isFile($dump) || ! hash_equals((string) $manifest['database']['sha256'], hash_file('sha256', $dump))) {
+                    throw new RuntimeException('Database dump checksum mismatch.');
+                }
+            }
+
+            File::ensureDirectoryExists($destination, 0700);
+            if (! File::copyDirectory($work, $destination)) {
+                throw new RuntimeException('Could not write the extracted backup.');
+            }
+
+            return $manifest;
+        } finally {
+            File::deleteDirectory($work);
+            File::delete($zipPath);
+        }
+    }
+
+    /**
      * @return int number of pruned backups
      */
     public function prune(): int
     {
-        $days = config('operations.backup.retention_days');
-        if ($days === null) {
-            throw new RuntimeException('Backup retention period is not approved yet (TODO: BUSINESS DECISION REQUIRED).');
-        }
-        $newest = BackupRun::query()->where('type', BackupRun::TYPE_BACKUP)->where('status', BackupRun::STATUS_SUCCEEDED)->whereNull('pruned_at')->latest('id')->value('id');
-        $old = BackupRun::query()->where('type', BackupRun::TYPE_BACKUP)->where('status', BackupRun::STATUS_SUCCEEDED)
-            ->whereNull('pruned_at')->where('id', '!=', $newest)->where('created_at', '<', now()->subDays((int) $days))->get();
-
-        foreach ($old as $run) {
-            $this->disk()->delete($run->file_path);
-            $run->update(['pruned_at' => now()]);
-        }
-
-        return $old->count();
+        // Beacon decision: backups are kept without automatic deletion.
+        return 0;
     }
 
     private function snapshotDatabase(string $target): void

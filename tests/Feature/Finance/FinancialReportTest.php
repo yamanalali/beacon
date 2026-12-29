@@ -50,7 +50,7 @@ class FinancialReportTest extends TestCase
         $this->actingAs($this->sme)->post(route('transactions.settlements.store', $credit), ['settlement_date' => '2026-09-20', 'amount' => '200']);
         $this->record(['type' => 'expense', 'category' => 'rent', 'amount' => '300']);
         $this->record(['type' => 'purchase', 'category' => 'goods', 'amount' => '400', 'payment_status' => 'unpaid']);
-        $this->record(['type' => 'sale', 'category' => 'general_sales', 'amount' => '10', 'currency' => 'USD']);
+        $this->record(['type' => 'sale', 'category' => 'general_sales', 'amount' => '10', 'currency' => 'USD', 'exchange_rate' => '13000']);
     }
 
     public function test_income_statement_accrual_counts_credit_sale_once_and_separates_currencies(): void

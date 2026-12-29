@@ -24,7 +24,8 @@ export type OfflineReply = { details?: { name: string; label: string; value: str
 /** Ask a waiting worker to take control immediately, then reload once so users get the fix without clearing cache. */
 function activateWaitingWorker(reg: ServiceWorkerRegistration) {
     if (!reg.waiting) return;
-    awaitingWorkerReload = true;
+    // Only reload when an older worker is being replaced.
+    awaitingWorkerReload = !!reg.active && reg.active !== reg.waiting;
     reg.waiting.postMessage({ type: 'SKIP_WAITING' });
 }
 async function ensureLatestServiceWorker(reg: ServiceWorkerRegistration) {
@@ -90,7 +91,24 @@ export async function syncOffline() {
 export function confirmOfflineLogout(): boolean {
     return state.queue.length === 0 || window.confirm('لديك عمليات لم تُرسل بعد. تسجيل الخروج يحذف العمليات والملفات المحفوظة على هذا الجهاز. هل تريد المتابعة؟');
 }
-export async function initializeOffline(props: BeaconSharedProps, url: string) {
+let pendingInitialization: Promise<void> = Promise.resolve();
+
+/** Resolves once the latest offline initialization has settled. */
+export async function offlineSettled(): Promise<boolean> {
+    let current: Promise<void>;
+    do {
+        current = pendingInitialization;
+        await current;
+    } while (current !== pendingInitialization);
+    return offlineReady();
+}
+
+export function initializeOffline(props: BeaconSharedProps, url: string): Promise<void> {
+    pendingInitialization = runInitialization(props, url);
+    return pendingInitialization;
+}
+
+async function runInitialization(props: BeaconSharedProps, url: string) {
     const intent = ++generation;
     latest = { props, url };
     if (!('serviceWorker' in navigator) || !window.isSecureContext || import.meta.env.DEV) return;

@@ -35,7 +35,7 @@ class SecurityChecklist
             $this->item('backup_enabled', 'النسخ الاحتياطي اليومي', (bool) config('operations.backup.enabled'), 'الموعد اليومي: '.config('operations.backup.time')),
             $this->item('backup_recent', 'آخر نسخة احتياطية ناجحة', $lastBackup !== null && $lastBackup->finished_at->gt(now()->subHours($staleHours)), $lastBackup ? 'آخر نسخة: '.$lastBackup->finished_at->toDateTimeString() : 'لا توجد نسخة ناجحة بعد.'),
             $this->item('restore_tested', 'اختبار الاستعادة', $lastRestore?->status === BackupRun::STATUS_SUCCEEDED, $lastRestore ? 'آخر اختبار: '.(BackupRun::STATUS_LABELS[$lastRestore->status] ?? '') : 'لم يُجرَ اختبار استعادة بعد. تمرين الاستعادة في بيئة منفصلة مطلوب قبل القبول النهائي.'),
-            ['key' => 'backup_retention', 'label_ar' => 'مدة الاحتفاظ بالنسخ', 'status' => config('operations.backup.retention_days') === null ? 'pending_decision' : 'ok', 'detail_ar' => config('operations.backup.retention_days') === null ? 'بانتظار قرار بيكون.' : config('operations.backup.retention_days').' يوماً.'],
+            ['key' => 'backup_retention', 'label_ar' => 'مدة الاحتفاظ بالنسخ', 'status' => 'ok', 'detail_ar' => 'بدون حذف تلقائي.'],
             $this->adminMfaItem(),
             ['key' => 'retention_procedures', 'label_ar' => 'إجراءات الاحتفاظ والتصدير والحذف', 'status' => 'pending_decision', 'detail_ar' => 'موثّقة في docs/operations/data-protection.md وبانتظار اعتماد المدد من بيكون.'],
             ['key' => 'third_party', 'label_ar' => 'مشاركة البيانات مع أطراف ثالثة', 'status' => 'ok', 'detail_ar' => 'المزوّدون المعتمدون: '.collect(DataControl::registry())->where('approved', true)->count().'. لا تُرسل البيانات إلا لمزوّد معتمد باتفاقية معالجة بيانات.'],
@@ -61,13 +61,13 @@ class SecurityChecklist
             $state = 'غير مفعّلة (BEACON_ADMIN_MFA=false)، وتسجيل الدخول يعمل بدونها.';
             $status = app()->environment('production') ? 'warning' : 'pending_decision';
         } elseif (! $enforced) {
-            $state = "مفعّلة (BEACON_ADMIN_MFA=true) دون إلزام. المسجّلون: {$enrolled} من {$total} مسؤول.";
+            $state = "مفعّلة (BEACON_ADMIN_MFA=true) دون إلزام. المسجّلون: {$enrolled} من {$total} حساب.";
             $status = 'warning';
         } elseif ($total > 0 && $enrolled < $total) {
-            $state = "مفعّلة وملزمة بعد {$enforceDays} يوماً. المسجّلون: {$enrolled} من {$total} مسؤول.";
+            $state = "مفعّلة وملزمة بعد {$enforceDays} يوماً. المسجّلون: {$enrolled} من {$total} حساب.";
             $status = 'warning';
         } else {
-            $state = "مفعّلة وملزمة بعد {$enforceDays} يوماً. المسجّلون: {$enrolled} من {$total} مسؤول.";
+            $state = "مفعّلة وملزمة بعد {$enforceDays} يوماً. المسجّلون: {$enrolled} من {$total} حساب.";
             $status = 'ok';
         }
 

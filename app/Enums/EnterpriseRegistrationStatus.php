@@ -17,22 +17,12 @@ enum EnterpriseRegistrationStatus: string
 
     public function label(): string
     {
-        return match ($this) {
-            self::Unregistered => 'غير مسجّلة',
-            self::InProgress => 'قيد التسجيل',
-            self::Partial => 'مسجّلة جزئياً',
-            self::Registered => 'مسجّلة',
-        };
+        return \App\Support\UiTranslations::get('enterprise.registration.'.$this->value);
     }
 
     public function hint(): string
     {
-        return match ($this) {
-            self::Unregistered => 'لا يوجد سجل أو ترخيص ساري حتى الآن',
-            self::InProgress => 'بدأت إجراءات التسجيل ولم تكتمل',
-            self::Partial => 'بعض الوثائق أو التسجيلات موجودة فقط',
-            self::Registered => 'التسجيل الأساسي مكتمل قدر الإمكان',
-        };
+        return \App\Support\UiTranslations::get('enterprise.registration.'.$this->value.'.hint');
     }
 
     /**
@@ -57,7 +47,7 @@ enum EnterpriseRegistrationStatus: string
         $normalized = trim(mb_strtolower($value));
 
         return match ($normalized) {
-            'غير مسجلة', 'غير مسجّلة', 'غير مسجلة رسمياً', 'غير مسجّلة رسمياً' => self::Unregistered,
+            'غير مسجلة', 'غير مسجّلة', 'غير مسجلة رسمياً', 'غير مسجّلة رسمياً', 'غير رسمية' => self::Unregistered,
             'قيد التسجيل', 'تسجيل أولي', 'التسجيل الأولي' => self::InProgress,
             'مسجلة جزئياً', 'مسجّلة جزئياً', 'جزئي' => self::Partial,
             'مسجلة', 'مسجّلة', 'مكتمل', 'مكتملة' => self::Registered,

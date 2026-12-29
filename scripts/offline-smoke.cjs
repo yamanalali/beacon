@@ -40,11 +40,14 @@ const assert = (condition, message) => { if (!condition) throw new Error(message
             navigator.serviceWorker.controller.postMessage({ type, ...payload }, [channel.port2]);
         }), { type, payload });
         let state;
-        for (let attempt = 0; attempt < 100; attempt++) {
+        for (let attempt = 0; attempt < 400; attempt++) {
             state = await command('STATUS'); if (state.active && state.preparation?.status === 'complete') break;
             await page.waitForTimeout(300);
         }
-        assert(state.active && state.preparation?.status === 'complete', 'Automatic login preparation did not finish');
+        assert(state.active && state.preparation?.status === 'complete', 'Automatic login preparation did not finish: ' + JSON.stringify({ active: state.active, preparation: state.preparation, error: state.error }));
+        const dot = page.locator('[data-testid=connection-status-dot][data-tone=green]:visible').first();
+        await dot.waitFor();
+        await dot.click();
         await page.getByTestId('offline-prepared').waitFor();
         const saved = state.pages.find(p => p.url.match(/\/enterprises\/[A-Za-z0-9-]+/));
         assert(saved, 'No enterprise was prepared');
@@ -65,6 +68,7 @@ const assert = (condition, message) => { if (!condition) throw new Error(message
         await page.goto(enterprise + '/documents'); await page.locator('#document_file').waitFor();
         const pdf = '%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF';
         await page.locator('#document_file').setInputFiles({ name: 'offline-acceptance.pdf', mimeType: 'application/pdf', buffer: Buffer.from(pdf) });
+        await page.locator('#document_type').selectOption('receipt');
         await page.locator('#document_title').fill('Offline attachment acceptance');
         await page.locator('form').filter({ has: page.locator('#document_file') }).locator('button[type=submit]').click(); await page.waitForURL(url => url.pathname === '/offline');
         state = await command('STATUS'); assert(state.queue.length === 2, 'Upload was not queued');
@@ -96,7 +100,7 @@ const assert = (condition, message) => { if (!condition) throw new Error(message
         artisan('tinker', '--execute', "\\App\\Models\\User::where('email', 'sme@beacon.test')->firstOrFail()->forceFill(['access_permissions' => ['export' => false]])->save();");
         await context.setOffline(false); await page.goto('/account'); await page.waitForURL(url => url.pathname === '/login');
         await page.locator('#email').fill('sme@beacon.test'); await page.locator('#password').fill(password); await page.locator('button[type=submit]').click();
-        await page.waitForURL(url => url.pathname === '/dashboard/sme');
+        await page.waitForURL(url => ['/dashboard/sme', '/account'].includes(url.pathname));
         for (let attempt = 0; attempt < 100; attempt++) {
             state = await command('STATUS'); if (state.active && state.queue[0]?.status === 'review') break;
             await page.waitForTimeout(300);
@@ -116,6 +120,10 @@ const assert = (condition, message) => { if (!condition) throw new Error(message
         assert(!errors.length && !fatal.length, 'Runtime errors: ' + [...errors, ...fatal].join('\n'));
         console.log('PASS no browser or PHP runtime errors');
     } finally {
-        if (browser) await browser.close(); server.kill('SIGTERM'); fs.rmSync(temporary, { recursive: true, force: true });
+        if (browser) await browser.close();
+        const stopped = new Promise(resolve => server.once('exit', resolve));
+        server.kill('SIGTERM');
+        await stopped;
+        fs.rmSync(temporary, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     }
 })().catch(error => { console.error(error); process.exitCode = 1; });

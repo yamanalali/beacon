@@ -54,6 +54,7 @@ class User extends Authenticatable
             'role' => UserRole::class,
             'is_active' => 'boolean',
             'access_permissions' => 'array',
+            'two_factor_approved_at' => 'datetime',
         ];
     }
 

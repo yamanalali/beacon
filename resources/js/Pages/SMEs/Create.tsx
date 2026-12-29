@@ -5,6 +5,7 @@ import { PageHeader } from '../../Components/Common/PageHeader';
 import { SectionCard } from '../../Components/Common/SectionCard';
 import { TextInput } from '../../Components/Forms/TextInput';
 import { useT } from '../../Hooks/useT';
+import { governorateOptions } from '../../lib/governorates';
 
 export default function Create() {
     const t = useT();
@@ -15,11 +16,7 @@ export default function Create() {
         contact_email: '',
     });
 
-    const locations = [
-        { value: 'damascus', label: t('smes.location.damascus', undefined, 'دمشق') },
-        { value: 'rural_damascus', label: t('smes.location.rural_damascus', undefined, 'ريف دمشق') },
-        { value: 'daraa', label: t('smes.location.daraa', undefined, 'درعا') },
-    ];
+    const locations = governorateOptions(t);
 
     function submit(event: FormEvent) {
         event.preventDefault();

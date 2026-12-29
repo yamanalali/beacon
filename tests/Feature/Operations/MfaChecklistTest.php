@@ -54,11 +54,11 @@ class MfaChecklistTest extends TestCase
         $this->assertSame('warning', $item['status']);
         $this->assertTrue($item['mfa_enabled']);
         $this->assertTrue($item['mfa_enforced']);
-        $this->assertSame(1, $item['mfa_enrolled_admins']);
-        $this->assertSame(3, $item['mfa_total_admins']);
-        $this->assertStringContainsString('1 من 3', $item['detail_ar']);
+        $this->assertSame(2, $item['mfa_enrolled_admins']);
+        $this->assertSame(4, $item['mfa_total_admins']);
+        $this->assertStringContainsString('2 من 4 حساب', $item['detail_ar']);
 
-        $body = json_encode($response->viewData('page'));
+        $body = json_encode($response->viewData('page')['props']['items']);
         $this->assertStringNotContainsString($secret, $body);
         $this->assertStringNotContainsString('two_factor_secret', $body);
         $this->assertStringNotContainsString('recovery', $body);

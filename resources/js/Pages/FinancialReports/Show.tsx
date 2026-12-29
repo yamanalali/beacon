@@ -1,5 +1,5 @@
 import { usePage } from "@inertiajs/react";
-import { useOnlineStatus } from "../../hooks/useOnlineStatus";
+import { useOnlineStatus } from "../../Hooks/useOnlineStatus";
 import { Link, router } from "@inertiajs/react";
 import { useEffect, useMemo, useState } from "react";
 import AppLayout from "../../Layouts/AppLayout";
@@ -33,6 +33,9 @@ export default function Show({
     bases,
     print,
     can_export = true,
+    can_close_period = false,
+    can_reopen_period = false,
+    financial_periods = [],
 }: {
     enterprise: EnterpriseRef;
     report: Report;
@@ -41,6 +44,9 @@ export default function Show({
     bases: SelectOption[];
     print: boolean;
     can_export?: boolean;
+    can_close_period?: boolean;
+    can_reopen_period?: boolean;
+    financial_periods?: { id: number; period_start: string; period_end: string }[];
 }) {
     const t = useT();
     const online = useOnlineStatus();
@@ -102,7 +108,7 @@ export default function Show({
                                         label={t("reports.search_label", undefined, "بحث عن تقرير")}
                                         value={reportSearch}
                                         onChange={setReportSearch}
-                                        placeholder={t("reports.search_placeholder", undefined, "مثال: مبيعات، مصروف، تدفق نقدي")}
+                                        placeholder={t("reports.search_placeholder", undefined, "مثال: مبيعات، مصاريف، تدفق نقدي")}
                                     />
                                 </div>
                                 <div className="col-12 col-lg-4">
@@ -143,7 +149,7 @@ export default function Show({
                                     <div className="col-12 col-lg-4">
                                         <SelectInput
                                             id="basis"
-                                            label={t("reports.basis_label", undefined, "طريقة الاحتساب")}
+                                            label={t("reports.basis_label", undefined, "أساس الاحتساب")}
                                             value={values.basis}
                                             options={bases}
                                             onChange={(v) => setValues({ ...values, basis: v })}
@@ -233,6 +239,50 @@ export default function Show({
                         )}
                     </SectionCard>
                 ))}
+
+                {can_close_period || financial_periods.length > 0 ? (
+                    <SectionCard title="إغلاق الفترة">
+                        <p className="small text-body-secondary">بعد إغلاق الفترة لا يمكن إضافة عمليات جديدة بتاريخ يقع داخلها.</p>
+                        {can_close_period ? (
+                            <button
+                                type="button"
+                                className="btn btn-outline-primary mb-3"
+                                style={{ minHeight: 48 }}
+                                onClick={() => {
+                                    if (window.confirm(`إغلاق الفترة من ${filters.from} إلى ${filters.to}؟`)) {
+                                        router.post(`/enterprises/${enterprise.public_id}/financial-periods`, {
+                                            period_start: filters.from,
+                                            period_end: filters.to,
+                                        }, { preserveScroll: true });
+                                    }
+                                }}
+                            >
+                                إغلاق الفترة المعروضة
+                            </button>
+                        ) : null}
+                        {financial_periods.length === 0 ? (
+                            <p className="mb-0">لا توجد فترات مغلقة.</p>
+                        ) : (
+                            <ul className="list-group list-group-flush">
+                                {financial_periods.map((period) => (
+                                    <li key={period.id} className="list-group-item px-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                        <span>مغلقة من <bdi dir="ltr">{period.period_start}</bdi> إلى <bdi dir="ltr">{period.period_end}</bdi></span>
+                                        {can_reopen_period ? (
+                                            <button
+                                                type="button"
+                                                className="btn btn-sm btn-outline-secondary"
+                                                style={{ minHeight: 44 }}
+                                                onClick={() => router.post(`/financial-periods/${period.id}/reopen`, {}, { preserveScroll: true })}
+                                            >
+                                                إعادة فتح الفترة
+                                            </button>
+                                        ) : null}
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </SectionCard>
+                ) : null}
 
                 <div className="small text-body-secondary">
                     {report.notes.map((n) => (

@@ -69,6 +69,12 @@ class Referral extends Model
         return $this->hasMany(ReferralConsent::class)->orderBy('id');
     }
 
+    /** Read-only preload for the MFI inbox; do not load on models that are about to change. */
+    public function inboxConsents(): HasMany
+    {
+        return $this->hasMany(ReferralConsent::class)->orderBy('id');
+    }
+
     public function statusChanges(): HasMany
     {
         return $this->hasMany(ReferralStatusChange::class)->orderBy('id');
@@ -76,6 +82,10 @@ class Referral extends Model
 
     public function activeConsent(): ?ReferralConsent
     {
+        if ($this->relationLoaded('inboxConsents')) {
+            return $this->inboxConsents->where('status', ReferralConsent::STATUS_GRANTED)->sortBy('id')->first();
+        }
+
         return $this->consents()->where('status', ReferralConsent::STATUS_GRANTED)->latest('id')->first();
     }
 

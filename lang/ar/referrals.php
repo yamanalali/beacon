@@ -27,8 +27,8 @@ return [
     ],
     'registration_statuses' => [
         'registered' => 'مسجّلة',
-        'unregistered' => 'غير مسجّلة',
-        'not_registered' => 'غير مسجّلة',
+        'unregistered' => 'غير رسمية',
+        'not_registered' => 'غير رسمية',
         'in_progress' => 'قيد التسجيل',
         'pending' => 'قيد التسجيل',
         'expired' => 'منتهية الصلاحية',

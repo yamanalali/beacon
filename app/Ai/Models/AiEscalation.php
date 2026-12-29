@@ -22,9 +22,15 @@ class AiEscalation extends Model
 
     public const STATUS_ANSWERED = 'answered';
 
+    public const STATUS_CLOSED = 'closed';
+
+    public const STATUS_RETURNED = 'returned';
+
     public const STATUSES = [
         self::STATUS_OPEN => 'مفتوح',
         self::STATUS_ANSWERED => 'تم الرد',
+        self::STATUS_CLOSED => 'مغلق',
+        self::STATUS_RETURNED => 'أُعيد',
     ];
 
     protected $fillable = [
@@ -59,6 +65,12 @@ class AiEscalation extends Model
 
     public function isOpen(): bool
     {
-        return $this->status === self::STATUS_OPEN;
+        return in_array($this->status, [self::STATUS_OPEN, self::STATUS_RETURNED], true);
+    }
+
+    /** Open inbox: newly filed or sent back for follow-up. */
+    public function scopeAwaitingStaff($query)
+    {
+        return $query->whereIn('status', [self::STATUS_OPEN, self::STATUS_RETURNED]);
     }
 }

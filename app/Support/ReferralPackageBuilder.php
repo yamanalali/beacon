@@ -100,9 +100,9 @@ class ReferralPackageBuilder
      */
     private function financialSummary(int $enterpriseId): array
     {
-        // TODO: BUSINESS DECISION REQUIRED - summary period. Default: last 12 months up to today.
+        // Beacon chooses 3, 6 or 12 months.
         $to = CarbonImmutable::today();
-        $from = $to->subMonthsNoOverflow(12)->addDay();
+        $from = $to->subMonthsNoOverflow(\App\Support\BeaconSettings::referralSummaryMonths())->addDay();
 
         $totals = [];
         FinancialTransaction::query()->posted()

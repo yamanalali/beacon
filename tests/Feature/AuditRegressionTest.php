@@ -42,7 +42,7 @@ class AuditRegressionTest extends TestCase
 
     private function data(array $extra = []): array
     {
-        return array_merge(['type' => 'sale', 'transaction_date' => '2026-01-01', 'amount' => '100', 'currency' => 'USD', 'category' => 'general_sales', 'payment_status' => 'unpaid'], $extra);
+        return array_merge(['type' => 'sale', 'transaction_date' => '2026-01-01', 'amount' => '100', 'currency' => 'USD', 'category' => 'general_sales', 'payment_status' => 'unpaid', 'exchange_rate' => '13000'], $extra);
     }
 
     public function test_correction_should_preserve_actual_payment_dates(): void

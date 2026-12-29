@@ -33,7 +33,7 @@ class TwoFactorService
     /** A password-verified login must pass the second factor before a session is granted. */
     public function challengeRequired(User $user): bool
     {
-        return $this->appliesTo($user) && $user->hasConfirmedTwoFactor();
+        return $this->appliesTo($user) && $user->hasApprovedTwoFactor();
     }
 
     /** Whether enrollment is eventually mandatory for this role (grace may still be open). */
@@ -42,10 +42,15 @@ class TwoFactorService
         return $this->enabled() && config('mfa.enforce_after_days') !== null;
     }
 
+    private function enforcementApplies(User $user): bool
+    {
+        return in_array($user->role?->value, (array) config('mfa.enforced_roles', ['beacon_admin', 'technical_admin']), true);
+    }
+
     /** Deadline after which an unenrolled eligible admin must complete MFA setup. */
     public function enrollmentDeadline(User $user): ?CarbonInterface
     {
-        if (! $this->appliesTo($user) || ! $this->enrollmentEnforced()) {
+        if (! $this->appliesTo($user) || ! $this->enrollmentEnforced() || ! $this->enforcementApplies($user)) {
             return null;
         }
 
@@ -77,7 +82,7 @@ class TwoFactorService
     {
         return $this->appliesTo($user)
             && $user->hasConfirmedTwoFactor()
-            && ! $this->enrollmentEnforced();
+            && ! ($this->enrollmentEnforced() && $this->enforcementApplies($user));
     }
 
     public function generateSecret(): string
@@ -179,6 +184,8 @@ class TwoFactorService
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
             'two_factor_last_timestep' => null,
+            'two_factor_approved_at' => null,
+            'two_factor_approved_by' => null,
         ])->save();
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Enterprises;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreEnterpriseRequest extends FormRequest
 {
@@ -20,8 +21,7 @@ class StoreEnterpriseRequest extends FormRequest
     {
         return [
             'business_name' => ['required', 'string', 'max:255'],
-            // TODO: BUSINESS DECISION REQUIRED — allowed locations are the documented programme areas only.
-            'location' => ['required', 'string', 'in:damascus,rural_damascus,daraa'],
+            'location' => ['required', 'string', Rule::in(\App\Support\SyrianGovernorates::codes())],
             'contact_phone' => ['nullable', 'string', 'max:50', 'required_without:contact_email'],
             'contact_email' => ['nullable', 'email', 'max:255', 'required_without:contact_phone'],
         ];

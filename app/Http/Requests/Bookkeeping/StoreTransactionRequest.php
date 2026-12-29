@@ -124,6 +124,8 @@ class StoreTransactionRequest extends FormRequest
             'paid_amount' => ['nullable', 'required_if:payment_status,partially_paid', 'regex:/^\d{1,16}(\.\d{1,2})?$/'],
             'counterparty' => ['nullable', 'string', 'max:150'],
             'description' => ['nullable', 'string', 'max:2000'],
+            'exchange_rate' => ['nullable', 'required_if:currency,USD', 'numeric', 'gt:0', 'max:999999999'],
+            'tax_amount' => ['nullable', 'regex:/^\d{1,16}(\.\d{1,2})?$/'],
             // Optional invoice line items (manual entry, correction, or reviewed receipt/voice draft).
             'items' => ['nullable', 'array', 'max:200'],
             'items.*' => ['array'],

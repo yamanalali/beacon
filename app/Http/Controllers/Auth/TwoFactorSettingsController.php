@@ -28,6 +28,7 @@ class TwoFactorSettingsController extends Controller
         return Inertia::render('Account/TwoFactor', [
             'mfa' => [
                 'confirmed' => $user->hasConfirmedTwoFactor(),
+                'awaiting_approval' => $user->hasConfirmedTwoFactor() && $user->two_factor_approved_at === null,
                 'pending' => $pending,
                 'qr_svg' => $pending ? $this->twoFactor->qrCodeSvg($user, $user->two_factor_secret) : null,
                 'setup_key' => $pending ? $user->two_factor_secret : null,
@@ -71,7 +72,10 @@ class TwoFactorSettingsController extends Controller
             throw ValidationException::withMessages(['code' => 'رمز التحقق غير صحيح.']);
         }
 
-        $user->forceFill(['two_factor_confirmed_at' => now()])->save();
+        $approval = in_array($user->role?->value, ['beacon_admin', 'technical_admin'], true)
+            ? ['two_factor_approved_at' => now(), 'two_factor_approved_by' => $user->id]
+            : ['two_factor_approved_at' => null, 'two_factor_approved_by' => null];
+        $user->forceFill(['two_factor_confirmed_at' => now()] + $approval)->save();
         $codes = $this->twoFactor->regenerateRecoveryCodes($user);
 
         AccountSecurity::revokeDatabaseSessions($user, $request->session()->getId());

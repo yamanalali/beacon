@@ -1,6 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { useT } from '../../Hooks/useT';
-import { useOnlineStatus } from '../../hooks/useOnlineStatus';
+import { useOnlineStatus } from '../../Hooks/useOnlineStatus';
 import { useOffline, type OfflineState } from '../../lib/offline';
 
 export function OfflinePreparationStatus({ status }: { status: OfflineState }) {

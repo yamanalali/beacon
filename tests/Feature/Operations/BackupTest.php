@@ -87,20 +87,34 @@ class BackupTest extends TestCase
         $this->assertSame('failed', $service->restoreTest($backup)->status);
     }
 
-    public function test_prune_refuses_without_approved_retention_and_keeps_newest(): void
+    public function test_prune_keeps_backups_without_automatic_deletion(): void
     {
         $service = app(BackupService::class);
-        $this->artisan('beacon:backup:prune')->assertFailed();
+        $this->artisan('beacon:backup:prune')->assertSuccessful();
 
         $old = $service->backup();
         BackupRun::query()->whereKey($old->id)->update(['created_at' => now()->subDays(40)]);
         $newest = $service->backup();
         config(['operations.backup.retention_days' => 30]);
 
-        $this->assertSame(1, $service->prune());
-        $this->assertNotNull($old->fresh()->pruned_at);
-        $this->assertFalse(Storage::disk('local')->exists($old->file_path));
+        $this->assertSame(0, $service->prune());
+        $this->assertNull($old->fresh()->pruned_at);
+        $this->assertTrue(Storage::disk('local')->exists($old->file_path));
         $this->assertNull($newest->fresh()->pruned_at);
+    }
+
+    public function test_extract_writes_backup_contents_to_an_empty_directory(): void
+    {
+        Storage::disk('local')->put('documents/1/receipt.pdf', 'PDF-CONTENT');
+        $backup = app(BackupService::class)->backup();
+        $archive = $this->diskRoot.'/'.$backup->file_path;
+        $destination = $this->diskRoot.'/restored';
+
+        $this->artisan('beacon:backup:extract', ['archive' => $archive, 'destination' => $destination])->assertSuccessful();
+        $this->assertFileExists($destination.'/database.sqlite');
+        $this->assertSame('PDF-CONTENT', File::get($destination.'/documents/documents/1/receipt.pdf'));
+
+        $this->artisan('beacon:backup:extract', ['archive' => $archive, 'destination' => $destination])->assertFailed();
     }
 
     public function test_backup_command_with_verify(): void

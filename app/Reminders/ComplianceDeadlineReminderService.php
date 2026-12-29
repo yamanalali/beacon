@@ -33,9 +33,9 @@ class ComplianceDeadlineReminderService
             ->with('version')
             ->whereNotNull('due_date')
             ->forCurrentVersion()->where('status', '!=', 'completed')
-            ->whereBetween('due_date', [$today->toDateString(), $until->toDateString()])
+            ->whereDate('due_date', '<=', $until->toDateString())
             ->orderBy('id')
-            ->chunkById(200, function (Collection $records) use (&$sent) {
+            ->chunkById(200, function (Collection $records) use (&$sent, $today) {
                 // The compliance model (owned by §20–31) has no enterprise relation; load explicitly.
                 $enterprises = Enterprise::query()->whereIn('id', $records->pluck('enterprise_id'))->get()->keyBy('id');
                 foreach ($records as $record) {
@@ -44,7 +44,7 @@ class ComplianceDeadlineReminderService
                         continue;
                     }
                     foreach ($this->recipients($enterprise) as $user) {
-                        if ($this->claim($record, $user)) {
+                        if ($this->claim($record, $user, $today)) {
                             $user->notify(ComplianceDeadlineReminder::fromRecord($record, $enterprise));
                             $sent++;
                         }
@@ -70,11 +70,12 @@ class ComplianceDeadlineReminderService
         return $users->unique('id')->filter(fn (User $u) => $u->can('view', $enterprise))->values();
     }
 
-    private function claim(EnterpriseComplianceRecord $record, User $user): bool
+    private function claim(EnterpriseComplianceRecord $record, User $user, CarbonImmutable $today): bool
     {
         try {
             DB::table('reminder_dispatches')->insert([
-                'reminder_type' => self::TYPE,
+                // Permanent reminder: one notice per day while the requirement remains incomplete.
+                'reminder_type' => self::TYPE.':'.$today->toDateString(),
                 'enterprise_compliance_record_id' => $record->id,
                 'user_id' => $user->id,
                 'due_date' => $record->due_date->toDateString(),

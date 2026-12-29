@@ -34,7 +34,7 @@ class DashboardAccessTest extends TestCase
                 ->assertInertia(fn (Assert $page) => $page
                     ->component('Dashboard/Beacon')
                     ->where('indicators', [])
-                    ->where('exportUrl', null));
+                    ->where('exportUrl', '/dashboard/beacon/export'));
         }
     }
 

@@ -64,6 +64,9 @@ class NavigationBuilder
 
             ['key' => 'admin', 'route' => 'admin.index', 'label' => $label('admin'), 'icon' => 'settings', 'group' => 'admin', 'ability' => null],
             ['key' => 'admin.users', 'route' => 'users.index', 'label' => $label('admin.users'), 'icon' => 'users', 'group' => 'admin', 'ability' => null, 'active' => ['users.*']],
+            ['key' => 'admin.registration-applications', 'route' => 'admin.registration-applications.index', 'label' => 'طلبات الانضمام', 'icon' => 'user-plus', 'group' => 'admin', 'ability' => null, 'active' => ['admin.registration-applications.*']],
+            ['key' => 'admin.subscriptions', 'route' => 'admin.subscriptions.index', 'label' => 'الاشتراكات', 'icon' => 'credit-card', 'group' => 'admin', 'ability' => null, 'active' => ['admin.subscriptions.*']],
+            ['key' => 'subscription', 'route' => 'subscriptions.show', 'label' => 'الاشتراك', 'icon' => 'credit-card', 'group' => 'enterprise', 'ability' => fn (User $u) => $u->role === UserRole::SmeUser && $this->smeEnterprise($u) !== null, 'active' => ['subscriptions.*', 'enterprises.subscriptions.*']],
             ['key' => 'admin.audit-logs', 'route' => 'admin.audit-logs.index', 'label' => $label('admin.audit-logs'), 'icon' => 'scroll-text', 'group' => 'admin', 'ability' => fn (User $u) => $u->can('viewAny', AuditLog::class), 'active' => ['admin.audit-logs.*']],
             ['key' => 'admin.compliance', 'route' => 'admin.compliance.index', 'label' => $label('admin.compliance'), 'icon' => 'shield-check', 'group' => 'admin', 'ability' => fn (User $u) => ReadinessAccess::isAdmin($u)],
             ['key' => 'admin.readiness', 'route' => 'admin.readiness.index', 'label' => $label('admin.readiness'), 'icon' => 'gauge', 'group' => 'admin', 'ability' => fn (User $u) => ReadinessAccess::isAdmin($u)],

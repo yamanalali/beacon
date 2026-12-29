@@ -30,6 +30,12 @@ class VoidSettlementAction
             $current = TransactionSettlement::query()->lockForUpdate()->findOrFail($settlement->id);
             abort_if($current->isVoided(), 409);
 
+            if (\App\Models\FinancialPeriod::isClosed($locked->enterprise_id, substr((string) $current->getRawOriginal('settlement_date'), 0, 10))) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'settlement' => 'هذه الدفعة ضمن فترة مالية مغلقة، ولا يمكن إلغاؤها قبل إعادة فتح الفترة.',
+                ]);
+            }
+
             $current->voided_at = now();
             $current->voided_by = $actor->id;
             $current->void_reason = filled($reason) ? $reason : null;

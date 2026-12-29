@@ -85,7 +85,7 @@ class TwoFactorEnrollmentTest extends TestCase
             'created_at' => now()->subYear(),
         ]);
 
-        $this->assertFalse($this->service()->appliesTo($sme));
+        $this->assertTrue($this->service()->appliesTo($sme));
         $this->assertFalse($this->service()->enrollmentRequired($sme));
     }
 

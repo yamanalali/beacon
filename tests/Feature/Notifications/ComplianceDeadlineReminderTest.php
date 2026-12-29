@@ -66,7 +66,8 @@ class ComplianceDeadlineReminderTest extends TestCase
         $this->artisan('reminders:compliance-deadlines')->assertSuccessful();
         $this->artisan('reminders:compliance-deadlines')->assertSuccessful(); // idempotent
 
-        $this->assertSame(1, $this->sme->notifications()->count());
+        // Permanent reminders include the overdue incomplete requirement as well as the one inside the window.
+        $this->assertSame(2, $this->sme->notifications()->count());
         $data = $this->sme->notifications()->first()->data;
         $this->assertSame('compliance_deadline', $data['type']);
         $this->assertSame($this->enterprise->public_id, $data['enterprise_public_id']);
@@ -79,7 +80,7 @@ class ComplianceDeadlineReminderTest extends TestCase
         Notification::fake();
         $this->record('2026-10-20');
         $this->artisan('reminders:compliance-deadlines');
-        Notification::assertSentTo($this->sme, ComplianceDeadlineReminder::class, fn ($n, $channels) => $channels === ['database']);
+        Notification::assertSentTo($this->sme, ComplianceDeadlineReminder::class, fn ($n, $channels) => $channels === ['database', 'mail']);
     }
 
     public function test_recipients_are_limited_by_enterprise_access_and_role(): void
@@ -116,7 +117,7 @@ class ComplianceDeadlineReminderTest extends TestCase
         $events = collect(app(Schedule::class)->events())
             ->filter(fn ($e) => str_contains($e->command ?? '', 'reminders:compliance-deadlines'));
         $this->assertCount(1, $events);
-        $this->assertSame('0 8 * * *', $events->first()->expression);
+        $this->assertSame('0 * * * *', $events->first()->expression);
     }
 
     public static function allRoles(): array

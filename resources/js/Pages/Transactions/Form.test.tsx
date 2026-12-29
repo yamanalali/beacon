@@ -50,11 +50,12 @@ it("saves a device draft while offline without posting and restores it for revie
     render(<Form enterprise={{ public_id: "E1", business_name: "Store" }} options={options} original={null} />);
     fireEvent.submit(screen.getByRole('button', { name: 'حفظ العملية' }).closest('form')!);
     expect(post).not.toHaveBeenCalled();
-    expect(screen.getAllByRole('status').map((node) => node.textContent).join(' ')).toContain('تم حفظ المسودة');
+    expect(screen.getAllByRole('status').map((node) => node.textContent).join(' ')).toContain('حُفظت العملية على هذا الجهاز');
     expect(screen.getByRole('button', { name: 'استعادة' })).toBeTruthy();
     const stored = JSON.parse(localStorage.getItem('beacon:drafts:account-a:E1')!);
     expect(stored).toHaveLength(1);
     expect(stored[0].id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(stored[0].pendingUpload).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'استعادة' }));
     expect(post).not.toHaveBeenCalled();
     expect(screen.getAllByRole('status').map((node) => node.textContent).join(' ')).toContain('راجع البيانات');

@@ -36,6 +36,9 @@ class UpdateAdvisoryActivityAction
         }
 
         $activity->target_date = $attributes['target_date'] ?? null;
+        if (isset($attributes['status'])) {
+            $activity->status = \App\Enums\AdvisoryRecordStatus::from($attributes['status']);
+        }
         $activity->save();
 
         $this->recordAdvisoryAudit($actor, 'advisory.updated', $enterprise, [

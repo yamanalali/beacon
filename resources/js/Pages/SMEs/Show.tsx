@@ -9,6 +9,7 @@ import {
     BaselineSurveyPanel,
     type BaselinePayload,
 } from "../../Components/SMEs/BaselineSurveyPanel";
+import { governorateLabels } from "../../lib/governorates";
 import "../../../css/enterprise-profile.css";
 
 type Person = { id: number; name: string; email?: string };
@@ -164,15 +165,8 @@ export default function Show({
         highlight: [],
         sections: [],
     };
-    const locationLabels = useMemo(
-        () => ({
-            damascus: t("smes.location.damascus", undefined, "دمشق"),
-            rural_damascus: t("smes.location.rural_damascus", undefined, "ريف دمشق"),
-            daraa: t("smes.location.daraa", undefined, "درعا"),
-        }),
-        [t],
-    );
-    const incompleteLabels = useMemo(
+    const locationLabels = useMemo(() => governorateLabels(t), [t]);
+    const incompleteLabels = useMemo<Record<string, string>>(
         () => ({
             sector: t("smes.sector", undefined, "القطاع"),
             founding_date: t("smes.founding_date", undefined, "تاريخ التأسيس"),
@@ -522,7 +516,7 @@ export default function Show({
                                     />
                                     <Field
                                         label={t("smes.registration_status", undefined, "حالة التسجيل")}
-                                        value={enterprise.registration_status}
+                                        value={enterprise.registration_status_label ?? enterprise.registration_status}
                                     />
                                 </dl>
                                 <button

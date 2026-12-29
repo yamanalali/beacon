@@ -1,4 +1,4 @@
-export type LocalDraft<T> = { id: string; updatedAt: string; data: T };
+export type LocalDraft<T> = { id: string; updatedAt: string; data: T; pendingUpload?: boolean };
 const key = (scope: string, enterprise: string) => `beacon:drafts:${scope}:${enterprise}`;
 export function readDrafts<T>(scope: string, enterprise: string): LocalDraft<T>[] {
     try {

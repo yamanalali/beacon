@@ -97,14 +97,14 @@ class AdminMfaTest extends TestCase
         $this->post('/login', ['email' => $admin->email, 'password' => 'password'])
             ->assertRedirect(route('two-factor.challenge'));
         $this->assertGuest();
-        $this->get('/')->assertRedirect(route('login'));
+        $this->get('/dashboard/beacon')->assertRedirect(route('login'));
 
         $this->get('/two-factor-challenge')->assertInertia(fn ($page) => $page->component('Auth/TwoFactorChallenge'));
 
         $this->post('/two-factor-challenge', ['code' => '000000'])->assertSessionHasErrors('code');
         $this->assertGuest();
 
-        $this->post('/two-factor-challenge', ['code' => $this->otp($secret)])->assertRedirect(route('home'));
+        $this->post('/two-factor-challenge', ['code' => $this->otp($secret)])->assertRedirect('/dashboard/beacon');
         $this->assertAuthenticatedAs($admin);
     }
 
@@ -214,7 +214,7 @@ class AdminMfaTest extends TestCase
 
             $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect(route('home'));
             $this->assertAuthenticatedAs($user);
-            $this->get('/account/two-factor')->assertForbidden();
+            $this->get('/account/two-factor')->assertOk();
             $this->post('/logout');
         }
     }

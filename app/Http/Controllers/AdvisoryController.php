@@ -46,6 +46,7 @@ class AdvisoryController extends Controller
                 'status' => $activity->status->value,
                 'status_label' => $activity->status->label(),
                 'responsible_name' => $activity->responsibleUser?->name,
+                'responsible_user_id' => $activity->responsible_user_id,
             ]);
 
         $followUps = FollowUpAction::query()
@@ -74,6 +75,11 @@ class AdvisoryController extends Controller
                 && $user->can('update', $enterprise),
             'activities' => $activities,
             'followUps' => $followUps,
+            'responsiblePeople' => $enterprise->members()->get(['users.id', 'users.name'])
+                ->merge($enterprise->advisors()->get(['users.id', 'users.name']))
+                ->unique('id')
+                ->map(fn ($person) => ['id' => $person->id, 'name' => $person->name])
+                ->values(),
         ]);
     }
 

@@ -26,6 +26,8 @@ class CreateAndAttachSmeUserAction
             ]);
         }
 
+        app(\App\Services\Subscriptions\SubscriptionService::class)->assertCanAddUser($enterprise);
+
         return DB::transaction(function () use ($actor, $enterprise, $validated): User {
             $user = new User;
             $user->fill([

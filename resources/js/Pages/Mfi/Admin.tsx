@@ -337,7 +337,7 @@ function InstitutionCard({
                         idPrefix={`edit-${inst.public_id}`}
                         data={profileForm.data}
                         errors={profileForm.errors}
-                        setData={(key, value) => profileForm.setData(key, value)}
+                        setData={(key, value) => profileForm.setData((data) => ({ ...data, [key]: value }))}
                         regionSuggestions={regionSuggestions}
                     />
                     <div className="form-check mb-3">
@@ -466,7 +466,7 @@ export default function Admin(props: Props) {
                             idPrefix="new"
                             data={form.data}
                             errors={form.errors}
-                            setData={(key, value) => form.setData(key, value)}
+                            setData={(key, value) => form.setData((data) => ({ ...data, [key]: value }))}
                             regionSuggestions={props.regionSuggestions}
                         />
                         <button type="submit" className="btn btn-primary" style={{ minHeight: "48px" }} disabled={form.processing}>

@@ -44,7 +44,7 @@ class EscalationMutationTest extends TestCase
             ->assertSessionHas('success', ui('flash.escalation_reopened'));
 
         $fresh = $escalation->fresh();
-        $this->assertSame('open', $fresh->status);
+        $this->assertSame('returned', $fresh->status);
         $this->assertNull($fresh->staff_reply);
         $this->assertNull($fresh->replied_by);
         $this->assertNull($fresh->replied_at);
@@ -65,7 +65,7 @@ class EscalationMutationTest extends TestCase
             'staff_reply' => 'رد جديد بعد إعادة الفتح.',
         ])->assertRedirect();
 
-        $this->assertSame('answered', $escalation->fresh()->status);
+        $this->assertSame('closed', $escalation->fresh()->status);
     }
 
     public function test_open_escalation_cannot_be_reopened(): void
@@ -89,7 +89,7 @@ class EscalationMutationTest extends TestCase
             $this->actingAs($actor)->post(route('ai.pages.escalations.reopen', $escalation))->assertForbidden();
         }
 
-        $this->assertSame('answered', $escalation->fresh()->status);
+        $this->assertSame('closed', $escalation->fresh()->status);
     }
 
     public function test_asker_can_delete_own_open_escalation_and_it_is_audited(): void

@@ -24,12 +24,14 @@ if ($enforceAfter === null) {
 
 return [
     'enabled' => filter_var(
-        env('BEACON_ADMIN_MFA', $isProduction ? true : false),
+        env('BEACON_ADMIN_MFA', true),
         FILTER_VALIDATE_BOOLEAN
     ),
 
-    // Roles that may (and when enforced, must) enroll.
-    'roles' => ['beacon_admin', 'technical_admin'],
+    // Beacon decision: the customer uses two-step verification, and a Beacon admin approves it.
+    // Enrollment remains mandatory only for the administrative roles listed in enforced_roles.
+    'roles' => ['sme_user', 'beacon_advisor', 'beacon_admin', 'mfi_user', 'technical_admin'],
+    'enforced_roles' => ['beacon_admin', 'technical_admin'],
 
     // Days after enforced_from (or user created_at) before unenrolled admins are locked to MFA setup.
     // null = never forced. 0 = immediate. Production default: 7.

@@ -18,6 +18,8 @@ class CorrectTransactionRequest extends StoreTransactionRequest
             'paid_amount' => ['prohibited'],
             'client_draft_id' => ['prohibited'],
             'correction_reason' => ['required', 'string', 'min:3', 'max:1000'],
+            // A correction keeps the exchange rate already stored on the original record when none is sent.
+            'exchange_rate' => ['nullable', 'numeric', 'gt:0', 'max:999999999'],
         ]);
     }
 

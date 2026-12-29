@@ -69,7 +69,7 @@ describe("Assistant", () => {
 
     it("when AI is unavailable offers only escalation", () => {
         render(<Assistant ai_available={false} can_escalate question_max_length={2000} />);
-        expect(screen.getByText(/المساعد غير متاح/)).toBeTruthy();
+        expect(screen.getByText(/المساعد الذكي غير متاح/)).toBeTruthy();
         expect(screen.queryByRole("button", { name: /اسأل المساعد/ })).toBeNull();
         expect(screen.getByRole("button", { name: /أرسل السؤال/ })).toBeTruthy();
     });
@@ -131,7 +131,7 @@ describe("Knowledge", () => {
     it("published shows topic labels, searches via router.get and has an empty state", () => {
         const { unmount } = render(<Published articles={page([art])} topics={["bookkeeping"]} filters={{}} can_manage ai_available />);
         expect(screen.getAllByText("مسك الدفاتر").length).toBe(2);
-        expect(screen.getByRole("link", { name: "إدارة المقالات" })).toBeTruthy();
+        expect(screen.getByRole("link", { name: "إدارة قاعدة المعرفة" })).toBeTruthy();
         fireEvent.change(screen.getByLabelText("ابحث في المقالات"), { target: { value: "فاتورة" } });
         fireEvent.submit(screen.getByRole("search"));
         expect(get).toHaveBeenCalledWith("/ai/pages/knowledge", { topic: undefined, search: "فاتورة" }, expect.anything());

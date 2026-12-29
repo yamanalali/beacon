@@ -73,13 +73,77 @@ class BeaconDashboardData
                 // TODO: BUSINESS DECISION REQUIRED - escalation status set (only "open" exists today).
                 'open_escalations_count' => AiEscalation::query()
                     ->whereIn('enterprise_id', $enterpriseIds())
-                    ->where('status', 'open')->count(),
+                    ->awaitingStaff()->count(),
                 'overdue_compliance_count' => $compliance->count(),
+                'beacon_requested_indicators' => $this->requestedIndicators($user, $filters),
                 'referrals_by_status' => collect(array_keys(Referral::STATUS_LABELS))
                     ->map(fn (string $s) => ['status' => $s, 'label' => Referral::STATUS_LABELS[$s], 'count' => (int) ($byStatus[$s] ?? 0)])
                     ->all(),
             ],
             'recent_referrals' => $recentReferrals,
+        ];
+    }
+
+    /**
+     * Indicators named in Beacon's written decision.
+     *
+     * @param  array{from?: string|null, to?: string|null, sector?: string|null, region?: string|null, gender?: string|null}  $filters
+     * @return list<array{key: string, label: string, count: int|null, basis: string}>
+     */
+    private function requestedIndicators(User $user, array $filters): array
+    {
+        $scope = fn () => $this->enterpriseScope($user, $filters);
+        $ids = fn () => $scope()->select('id');
+
+        $bandCount = function (string $label, bool $excludeNot = false) use ($ids): int {
+            return \App\Models\ReadinessAssessment::query()
+                ->whereIn('enterprise_id', $ids())
+                ->where('status', 'finalized')
+                ->whereIn('id', function ($query) {
+                    $query->selectRaw('max(id)')->from('readiness_assessments')->where('status', 'finalized')->groupBy('enterprise_id');
+                })
+                ->with('currentSnapshot')
+                ->get()
+                ->filter(function ($assessment) use ($label, $excludeNot) {
+                    $band = $assessment->currentSnapshot?->band;
+                    $name = is_array($band) ? (string) ($band['label_ar'] ?? $band['name'] ?? '') : (string) $band;
+                    if ($excludeNot && str_contains($name, 'غير مؤهل')) {
+                        return false;
+                    }
+
+                    return str_contains($name, $label);
+                })
+                ->count();
+        };
+
+        $nonRenewing = null;
+        if (\Illuminate\Support\Facades\Schema::hasTable('enterprise_subscriptions')) {
+            $nonRenewing = \App\Models\EnterpriseSubscription::query()
+                ->whereIn('enterprise_id', $ids())
+                ->where(function ($query) {
+                    $query->where('status', 'expired')
+                        ->orWhere(function ($cancelled) {
+                            $cancelled->where('status', 'cancelled')->whereDate('access_until', '<', now()->toDateString());
+                        })
+                        ->orWhere(function ($free) {
+                            $free->whereNull('subscription_plan_id')
+                                ->where('status', 'free_year')
+                                ->whereDate('free_until', '<', now()->toDateString());
+                        });
+                })
+                ->count();
+        }
+
+        return [
+            ['key' => 'active', 'label' => 'عدد العملاء الفعالين', 'count' => null, 'basis' => 'خيارات لتعريف العميل الفعال تختار منها بيكون: (1) منشأة سجّلت عملية مالية واحدة على الأقل خلال آخر 30 يوماً. (2) منشأة دخل مستخدمها إلى المنصة خلال آخر 30 يوماً. (3) منشأة مرحلة برنامجها «مسجل».'],
+            ['key' => 'registered', 'label' => 'العملاء المسجلون', 'count' => $scope()->where('programme_stage', 'registered')->count(), 'basis' => 'مرحلة البرنامج: مسجل'],
+            ['key' => 'pending_registration', 'label' => 'العملاء قيد التسجيل', 'count' => $scope()->where('programme_stage', 'pending_registration')->count(), 'basis' => 'مرحلة البرنامج: قيد التسجيل'],
+            ['key' => 'eligible_registration', 'label' => 'المؤهلون للتسجيل', 'count' => $scope()->whereIn('programme_stage', ['baseline_eligible'])->count(), 'basis' => 'مؤهلة بعد Baseline'],
+            ['key' => 'qualified', 'label' => 'المؤهلون للتمويل', 'count' => $bandCount('مؤهل', true), 'basis' => 'نتيجة الجاهزية: مؤهل'],
+            ['key' => 'in_qualification', 'label' => 'قيد التأهيل', 'count' => $bandCount('قيد التأهيل'), 'basis' => 'نتيجة الجاهزية: قيد التأهيل'],
+            ['key' => 'not_qualified', 'label' => 'غير مؤهل', 'count' => $bandCount('غير مؤهل'), 'basis' => 'نتيجة الجاهزية: غير مؤهل'],
+            ['key' => 'in_financing', 'label' => 'قيد التمويل', 'count' => Referral::query()->whereIn('enterprise_id', $ids())->whereIn('status', ['shared', 'under_review', 'info_requested'])->count(), 'basis' => 'إحالات مشتركة أو قيد المراجعة أو بانتظار معلومات'],
+            ['key' => 'non_renewing', 'label' => 'عدد العملاء غير المجددين', 'count' => $nonRenewing, 'basis' => 'اشتراك منتهٍ أو ملغى بعد انتهاء المدة، أو سنة مجانية انتهت دون اشتراك'],
         ];
     }
 
@@ -95,11 +159,7 @@ class BeaconDashboardData
             ->distinct()->orderBy('sector')->pluck('sector')
             ->map(fn (string $s) => ['value' => $s, 'label' => $s])->values()->all();
 
-        $locationLabels = [
-            'damascus' => 'دمشق',
-            'rural_damascus' => 'ريف دمشق',
-            'daraa' => 'درعا',
-        ];
+        $locationLabels = \App\Support\SyrianGovernorates::arabic();
         $regions = (clone $base)->whereNotNull('location')->where('location', '!=', '')
             ->distinct()->orderBy('location')->pluck('location')
             ->map(fn (string $loc) => ['value' => $loc, 'label' => $locationLabels[$loc] ?? $loc])->values()->all();
@@ -132,6 +192,9 @@ class BeaconDashboardData
             ['استفسارات مفتوحة', (string) $programme['kpis']['open_escalations_count']],
             ['مواعيد امتثال متأخرة', (string) $programme['kpis']['overdue_compliance_count']],
         ];
+        foreach ($programme['kpis']['beacon_requested_indicators'] ?? [] as $indicator) {
+            $rows[] = [$indicator['label'], $indicator['count'] === null ? '—' : (string) $indicator['count']];
+        }
         foreach ($programme['kpis']['referrals_by_status'] as $status) {
             $rows[] = ['إحالات — '.$status['label'], (string) $status['count']];
         }

@@ -79,6 +79,8 @@ class DemoFinanceSeeder extends Seeder
                 'transaction_date' => $date,
                 'amount' => $amount,
                 'currency' => $currency,
+                // Illustrative rate for demo data only.
+                'exchange_rate' => $currency === 'USD' ? '13000' : null,
                 'category' => $category,
                 'payment_status' => $status,
                 'paid_amount' => $paid,

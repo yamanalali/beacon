@@ -256,7 +256,7 @@ class TransactionItemsTest extends TestCase
             ['description' => 'x', 'quantity' => 3, 'unit_price' => '33333.33'],
         ]]))->assertRedirect()->assertSessionMissing('warning');
 
-        $this->store($this->payload(['amount' => '10', 'currency' => 'USD', 'items' => [
+        $this->store($this->payload(['amount' => '10', 'currency' => 'USD', 'exchange_rate' => '13000', 'items' => [
             ['description' => 'x', 'quantity' => 1, 'unit_price' => '10.01'],
         ]]))->assertRedirect()->assertSessionHas('warning');
     }

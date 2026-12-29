@@ -28,6 +28,33 @@ class CreateTransactionAction
     {
         abort_unless($actor->can('create', [FinancialTransaction::class, $enterprise]), 403);
 
+        $transactionDate = (string) $data['transaction_date'];
+        $correctingSameClosedDate = $corrects !== null
+            && $corrects->transaction_date?->toDateString() === $transactionDate
+            && \App\Models\FinancialPeriod::isClosed($enterprise->id, $transactionDate);
+
+        if (\App\Models\FinancialPeriod::isClosed($enterprise->id, $transactionDate) && ! $correctingSameClosedDate) {
+            throw ValidationException::withMessages([
+                'transaction_date' => 'هذه الفترة المالية مغلقة، ولا يمكن إضافة عملية بتاريخ داخلها.',
+            ]);
+        }
+
+        if ($corrects !== null) {
+            $originalDate = $corrects->transaction_date?->toDateString();
+            $newDate = (string) $data['transaction_date'];
+            if ($originalDate !== null
+                && \App\Models\FinancialPeriod::isClosed($enterprise->id, $originalDate)
+                && $newDate !== $originalDate) {
+                throw ValidationException::withMessages([
+                    'transaction_date' => 'لا يمكن نقل عملية من فترة مالية مغلقة إلى تاريخ آخر.',
+                ]);
+            }
+        }
+
+        if ($corrects === null) {
+            app(\App\Services\Subscriptions\SubscriptionService::class)->assertCanAddOperation($enterprise);
+        }
+
         $amountMinor = Money::toMinor($data['amount']);
         if ($corrects !== null) {
             // A correction versions the invoice, not the cash payments. Never
@@ -78,6 +105,11 @@ class CreateTransactionAction
             $transaction->payment_status = $paymentStatus;
             $transaction->counterparty = $data['counterparty'] ?? null;
             $transaction->description = $data['description'] ?? null;
+            $transaction->exchange_rate = $this->resolveExchangeRate($data, $corrects);
+            $currencyChanged = $corrects !== null && $corrects->currency !== $data['currency'];
+            $transaction->tax_amount = isset($data['tax_amount']) && $data['tax_amount'] !== ''
+                ? $data['tax_amount']
+                : ($currencyChanged ? null : $corrects?->tax_amount);
             $transaction->status = $corrects === null && $actor->permission('require_approval', false) ? TransactionStatus::PendingApproval : TransactionStatus::Posted;
             $transaction->client_draft_id = $draftId;
             $transaction->client_draft_hash = $draftHash;
@@ -159,6 +191,31 @@ class CreateTransactionAction
         }
 
         return bcadd($value, '0.'.str_repeat('0', $scale).'5', $scale);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function resolveExchangeRate(array $data, ?FinancialTransaction $corrects): ?string
+    {
+        if ($data['currency'] === 'SYP') {
+            return null;
+        }
+
+        if (isset($data['exchange_rate']) && $data['exchange_rate'] !== '') {
+            return (string) $data['exchange_rate'];
+        }
+
+        if ($corrects !== null
+            && $corrects->currency === $data['currency']
+            && $corrects->exchange_rate !== null
+            && bccomp((string) $corrects->exchange_rate, '1', 6) > 0) {
+            return (string) $corrects->exchange_rate;
+        }
+
+        throw ValidationException::withMessages([
+            'exchange_rate' => 'أدخل سعر الصرف مقابل الليرة بتاريخ العملية.',
+        ]);
     }
 
     private function initialPaidMinor(PaymentStatus $status, int $amountMinor, mixed $paidAmount): int

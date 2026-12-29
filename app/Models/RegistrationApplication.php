@@ -13,7 +13,7 @@ class RegistrationApplication extends Model
 {
     use HasPublicId;
 
-    public const STATUSES = ['pending', 'approved', 'rejected'];
+    public const STATUSES = ['pending', 'approved', 'rejected', 'needs_completion'];
 
     protected $fillable = [
         'name',
@@ -24,7 +24,12 @@ class RegistrationApplication extends Model
         'notes',
     ];
 
-    protected $hidden = ['id'];
+    protected $hidden = ['id', 'completion_token_hash'];
+
+    public function getRouteKeyName(): string
+    {
+        return 'public_id';
+    }
 
     protected function casts(): array
     {

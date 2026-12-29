@@ -5,6 +5,7 @@ namespace App\Http\Requests\Advisory;
 use App\Actions\Advisory\UpdateAdvisoryActivityAction;
 use App\Models\AdvisoryActivity;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateAdvisoryActivityRequest extends FormRequest
 {
@@ -27,9 +28,10 @@ class UpdateAdvisoryActivityRequest extends FormRequest
     {
         return [
             'activity_date' => ['required', 'date'],
-            'notes' => ['nullable', 'string'],
-            'responsible_user_id' => ['nullable', 'integer', 'exists:users,id'],
-            'target_date' => ['nullable', 'date'],
+            'notes' => ['required', 'string'],
+            'responsible_user_id' => ['required', 'integer', 'exists:users,id'],
+            'target_date' => ['required', 'date'],
+            'status' => ['required', Rule::in(['open', 'completed'])],
         ];
     }
 

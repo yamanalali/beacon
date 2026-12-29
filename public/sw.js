@@ -249,6 +249,7 @@ async function installAssets() {
 }
 self.addEventListener('install', event => {
     event.waitUntil((async () => {
+        await setMetadata('swReplacing', !!self.registration.active);
         await installAssets();
         await self.skipWaiting();
     })());
@@ -264,7 +265,8 @@ self.addEventListener('activate', event => { event.waitUntil((async () => {
     const live = new Set((await self.clients.matchAll({ includeUncontrolled: true })).map(client => 'client:' + client.id));
     for (const row of await data('meta', 'getAll')) if (row.key.startsWith('client:') && !live.has(row.key)) await data('meta', 'delete', row.key);
     await self.clients.claim();
-    await notifyUpdated();
+    // A first installation needs no reload; only replacing an older worker does.
+    if (await metadata('swReplacing')) await notifyUpdated();
 })()); });
 async function queueRequest(request, id, label) {
     const scope = await scopeNow(); if (!scope) throw new Error('افتح التطبيق وأنت متصل أولاً لتجهيز العمل دون اتصال.');

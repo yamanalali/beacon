@@ -103,6 +103,7 @@ export type BeaconProgrammeData = {
         open_escalations_count: number;
         overdue_compliance_count: number;
         referrals_by_status: { status: ReferralStatus; label: string; count: number }[];
+        beacon_requested_indicators?: { key: string; label: string; count: number | null; basis: string }[];
     };
     recent_referrals: {
         public_id: string;

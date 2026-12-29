@@ -21,8 +21,8 @@ beforeEach(() => {
         commands.push(message);
         queueMicrotask(() => ports[0].reply({ ok: true, active: message.type !== 'LOCK', preparation: responseFor(message.type), queue: [], pages: [], syncing: false, error: null }));
     } };
-    const registration = { active: controller };
-    const pending = new Promise(resolve => { release = resolve; });
+    const registration = { active: controller, addEventListener: vi.fn(), update: vi.fn(async () => {}) };
+    const pending = new Promise(resolve => { release = () => resolve(registration); });
     vi.stubGlobal('navigator', { onLine: true, serviceWorker: { controller, register: vi.fn(() => pending), ready: Promise.resolve(registration), addEventListener: vi.fn() } });
     vi.spyOn(window, 'addEventListener').mockImplementation((name, fn) => { events[name] = fn as () => Promise<void>; });
 });

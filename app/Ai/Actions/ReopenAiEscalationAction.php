@@ -12,7 +12,7 @@ class ReopenAiEscalationAction
     public function __construct(private RecordAuditLog $audit) {}
 
     /**
-     * answered → open. The reply fields are cleared on the row; the previous reply is kept in the audit entry.
+     * answered or closed → returned. The reply fields are cleared on the row; the previous reply is kept in the audit entry.
      */
     public function execute(User $actor, AiEscalation $escalation): AiEscalation
     {
@@ -24,14 +24,14 @@ class ReopenAiEscalationAction
             ];
 
             $escalation->forceFill([
-                'status' => AiEscalation::STATUS_OPEN,
+                'status' => AiEscalation::STATUS_RETURNED,
                 'staff_reply' => null,
                 'replied_by' => null,
                 'replied_at' => null,
             ])->save();
 
             $this->audit->record($actor, 'ai.escalation.reopened', $escalation, [
-                'status' => AiEscalation::STATUS_OPEN,
+                'status' => AiEscalation::STATUS_RETURNED,
             ] + $previous);
         });
 

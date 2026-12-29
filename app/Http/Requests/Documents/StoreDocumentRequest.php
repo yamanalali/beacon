@@ -35,6 +35,7 @@ class StoreDocumentRequest extends FormRequest
                 'mimetypes:'.implode(',', config('documents.allowed_mime_types')),
             ],
             'title' => ['nullable', 'string', 'max:150'],
+            'document_type' => ['nullable', 'in:invoice,receipt,license'],
             'transaction' => ['nullable', 'string', 'size:26'],
             'extract' => ['sometimes', 'boolean'],
         ];

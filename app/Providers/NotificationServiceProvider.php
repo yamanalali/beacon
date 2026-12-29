@@ -20,7 +20,9 @@ class NotificationServiceProvider extends ServiceProvider
 
         // TODO: BUSINESS DECISION REQUIRED — run time/timezone; interim daily 08:00 app timezone.
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
-            $schedule->command('reminders:compliance-deadlines')->dailyAt('08:00')->withoutOverlapping()->onOneServer();
+            $schedule->command('reminders:compliance-deadlines')->hourly()->withoutOverlapping()->onOneServer();
+            $schedule->call(fn () => app(\App\Services\Subscriptions\SubscriptionService::class)->sendUsageNotices())->daily();
+            $schedule->call(fn () => app(\App\Services\Subscriptions\SubscriptionService::class)->applyPendingPlans())->daily();
         });
     }
 }

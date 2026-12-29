@@ -99,7 +99,7 @@ class TransactionFormExperienceTest extends TestCase
     public function test_copying_a_disabled_currency_leaves_only_enabled_choices_and_record_requires_explicit_review(): void
     {
         [$enterprise, $user] = $this->business();
-        $source = $this->record($enterprise, $user, ['currency' => 'USD']);
+        $source = $this->record($enterprise, $user, ['currency' => 'USD', 'exchange_rate' => '13000']);
         Currency::findOrFail('USD')->update(['enabled' => false]);
         $this->actingAs($user)->get(route('enterprises.transactions.create', [$enterprise, 'copy_from' => $source->public_id]))->assertInertia(fn (Assert $page) => $page
             ->where('template.currency', 'USD')->where('options.currencies', fn ($currencies) => ! collect($currencies)->contains('value', 'USD')));

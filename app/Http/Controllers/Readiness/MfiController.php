@@ -35,7 +35,7 @@ class MfiController extends Controller
             'criterionTypes' => MfiEligibilityCriterion::TYPES,
             'complianceRequirements' => ComplianceRequirement::query()->orderBy('code')->get(['id', 'code']),
             'mfiUsers' => User::query()->where('role', UserRole::MfiUser->value)->orderBy('name')->get(['id', 'name', 'email']),
-            'regionSuggestions' => ['دمشق', 'ريف دمشق', 'درعا'],
+            'regionSuggestions' => array_values(\App\Support\SyrianGovernorates::arabic()),
         ]);
     }
 

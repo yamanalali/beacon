@@ -7,7 +7,8 @@ export function PageHeader({
 }) {
     return (
         <header className="app-page-header">
-            <h1>{title}</h1>
+            {/* Mobile chrome already shows the page title in MobileAppHeader — avoid a duplicate H1. */}
+            <h1 className="d-none d-lg-block">{title}</h1>
             {description ? <p>{description}</p> : null}
         </header>
     );

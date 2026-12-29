@@ -29,6 +29,8 @@ class AttachSmeUserAction
             ]);
         }
 
+        app(\App\Services\Subscriptions\SubscriptionService::class)->assertCanAddUser($enterprise);
+
         DB::transaction(function () use ($actor, $enterprise, $member): void {
             $enterprise->members()->attach($member->id);
 

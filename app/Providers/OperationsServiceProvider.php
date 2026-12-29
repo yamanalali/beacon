@@ -33,10 +33,6 @@ class OperationsServiceProvider extends ServiceProvider
                 ->withoutOverlapping()
                 ->onOneServer();
 
-            // Only prunes once Beacon approves a retention period.
-            $schedule->command('beacon:backup:prune')
-                ->daily()
-                ->when(fn () => (bool) config('operations.backup.enabled') && config('operations.backup.retention_days') !== null);
         });
     }
 }

@@ -66,6 +66,8 @@ class AdvisoryAccessTest extends TestCase
                 'notes' => 'مراجعة السجلات',
                 'follow_up_description' => 'إرسال كشف المبيعات',
                 'target_date' => '2026-11-01',
+                'responsible_user_id' => $advisor->id,
+                'status' => 'open',
             ])
             ->assertRedirect(route('enterprises.advisory.index', $enterprise));
 
@@ -148,7 +150,11 @@ class AdvisoryAccessTest extends TestCase
         $this->actingAs($advisor)
             ->post(route('enterprises.advisory.store', $enterprise), [
                 'activity_date' => '2026-10-16',
+                'notes' => 'متابعة الرخصة',
                 'follow_up_description' => 'تجهيز الرخصة',
+                'target_date' => '2026-11-01',
+                'responsible_user_id' => $advisor->id,
+                'status' => 'open',
             ])
             ->assertRedirect();
 

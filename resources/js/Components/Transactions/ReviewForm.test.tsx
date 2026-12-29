@@ -166,17 +166,17 @@ describe("suggested_items in the review form", () => {
         return <ReviewForm draft={draft} data={data} setData={(p) => set((d) => ({ ...d, ...p }))} options={options} suggestion={null} onSubmit={() => onSubmit(reviewPayload(data))} />;
     }
 
-    it("prefills rows from suggested_items with «مقترح» badges; nulls stay empty", () => {
+    it("prefills rows from suggested_items with «مقترح» badges and completes missing quantities", () => {
         render(<ItemsHarness draft={{ ...base, suggested_items: [{ description: "قماش", quantity: 2, unit_price: 1500, total: null }, { description: "خيوط", quantity: null, unit_price: null, total: 0 }] }} onSubmit={() => {}} />);
         expect((screen.getByLabelText("الوصف — البند 1") as HTMLInputElement).value).toBe("قماش");
         expect((screen.getByLabelText("الإجمالي — البند 1") as HTMLInputElement).value).toBe("3000");
-        expect((screen.getByLabelText("الكمية — البند 2") as HTMLInputElement).value).toBe("");
-        expect((screen.getByLabelText("سعر الوحدة — البند 2") as HTMLInputElement).value).toBe("");
+        expect((screen.getByLabelText("الكمية — البند 2") as HTMLInputElement).value).toBe("1");
+        expect((screen.getByLabelText("سعر الوحدة — البند 2") as HTMLInputElement).value).toBe("0");
         const editor = screen.getByTestId("items-editor");
-        // row 1: description, quantity, unit_price; row 2: description, total (0 is a real value)
-        expect(editor.querySelectorAll(".app-status--warning").length).toBe(5);
+        // row 1: description, quantity, unit_price; row 2: description, completed quantity and unit price, total
+        expect(editor.querySelectorAll(".app-status--warning").length).toBe(7);
         fireEvent.change(screen.getByLabelText("الوصف — البند 1"), { target: { value: "قماش قطني" } });
-        expect(editor.querySelectorAll(".app-status--warning").length).toBe(4);
+        expect(editor.querySelectorAll(".app-status--warning").length).toBe(6);
     });
 
     it("no suggested_items (missing or null) → no rows, items: [] in payload", () => {

@@ -67,17 +67,19 @@ class AssistantController extends Controller
     /** Assigned active advisors for the enterprise receive an in-app notice (rules §35/§43). */
     private function notifyAssignedAdvisors(AiEscalation $escalation, ?Enterprise $enterprise, User $asker): void
     {
-        if ($enterprise === null) {
-            return;
-        }
-
         $notice = EscalationOpenedNotification::fromEscalation($escalation);
-        $enterprise->advisors()
-            ->where('is_active', true)
-            ->where('role', UserRole::BeaconAdvisor->value)
-            ->whereKeyNot($asker->id)
-            ->get()
-            ->each(fn (User $advisor) => $advisor->notify($notice));
+        $advisors = $enterprise === null
+            ? collect()
+            : $enterprise->advisors()
+                ->where('is_active', true)
+                ->where('role', UserRole::BeaconAdvisor->value)
+                ->whereKeyNot($asker->id)
+                ->get();
+        $recipients = $advisors
+            ->merge(User::query()->where('role', UserRole::BeaconAdmin->value)->where('is_active', true)->whereKeyNot($asker->id)->get())
+            ->unique('id');
+
+        $recipients->each(fn (User $advisor) => $advisor->notify($notice));
     }
 
     public function escalations(Request $request): JsonResponse

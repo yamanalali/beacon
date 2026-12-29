@@ -87,7 +87,9 @@ class InvitationController extends Controller
             $user = new User(['name' => $invite->name, 'email' => $invite->email, 'password' => $data['password']]);
             $user->forceFill(['role' => $invite->role, 'is_active' => true, 'mfi_institution_id' => $invite->role === 'mfi_user' ? $invite->mfi_institution_id : null])->save();
             if ($invite->enterprise_id && $invite->role === 'sme_user') {
-                Enterprise::query()->findOrFail($invite->enterprise_id)->members()->attach($user->id);
+                $enterprise = Enterprise::query()->findOrFail($invite->enterprise_id);
+                app(\App\Services\Subscriptions\SubscriptionService::class)->assertCanAddUser($enterprise);
+                $enterprise->members()->attach($user->id);
             }
             if ($invite->enterprise_id && $invite->role === 'beacon_advisor') {
                 Enterprise::query()->findOrFail($invite->enterprise_id)->advisors()->attach($user->id);
