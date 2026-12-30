@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\AccountController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
+use App\Http\Controllers\Auth\PhoneActivationController;
 use App\Http\Controllers\Auth\UserAccountController;
 use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Support\Facades\Route;
@@ -14,6 +15,10 @@ Route::middleware('guest')->group(function () {
     Route::post('/invitations/{token}', [InvitationController::class, 'register'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:5,1')->name('invitations.register');
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:5,1');
+    Route::get('/activate', [PhoneActivationController::class, 'create'])->name('activate');
+    Route::post('/activate', [PhoneActivationController::class, 'lookup'])->middleware('throttle:5,1');
+    Route::get('/activate/account', [PhoneActivationController::class, 'account'])->name('activate.account');
+    Route::post('/activate/account', [PhoneActivationController::class, 'store'])->middleware('throttle:5,1');
     Route::get('/register', [\App\Http\Controllers\Auth\RegistrationApplicationController::class, 'create'])->name('register');
     Route::post('/register', [\App\Http\Controllers\Auth\RegistrationApplicationController::class, 'store'])->middleware('throttle:5,1')->name('register.store');
 

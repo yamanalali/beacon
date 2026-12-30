@@ -8,6 +8,7 @@ use App\Models\AuditLog;
 use App\Models\Enterprise;
 use App\Models\User;
 use App\Enums\UserRole;
+use App\Support\AiFeatures;
 use App\Support\ReadinessAccess;
 use Closure;
 use Illuminate\Http\Request;
@@ -57,7 +58,7 @@ class NavigationBuilder
             ['key' => 'mfi.referrals', 'route' => 'mfi.referrals.index', 'label' => $label('mfi.referrals'), 'icon' => 'inbox', 'group' => 'mfi', 'ability' => fn (User $u) => Gate::forUser($u)->allows(PageAccess::MFI_REFERRAL_INBOX), 'active' => ['mfi.referrals.*', 'referrals.*']],
 
             // Advisors handle human escalations; the SME-facing AI assistant stays out of their shell.
-            ['key' => 'ai.assistant', 'route' => 'ai.pages.assistant', 'label' => $label('ai.assistant'), 'icon' => 'sparkles', 'group' => 'ai', 'ability' => fn (User $u) => $u->role !== UserRole::BeaconAdvisor],
+            ['key' => 'ai.assistant', 'route' => 'ai.pages.assistant', 'label' => $label('ai.assistant'), 'icon' => 'sparkles', 'group' => 'ai', 'ability' => fn (User $u) => AiFeatures::assistantEnabled() && $u->role !== UserRole::BeaconAdvisor],
             ['key' => 'ai.escalations', 'route' => 'ai.pages.escalations.index', 'label' => $label('ai.escalations'), 'icon' => 'life-buoy', 'group' => 'ai', 'ability' => null, 'active' => ['ai.pages.escalations.*']],
             ['key' => 'ai.knowledge', 'route' => 'ai.pages.knowledge.published', 'label' => $label('ai.knowledge'), 'icon' => 'book-open', 'group' => 'ai', 'ability' => null],
             ['key' => 'notifications', 'route' => 'notifications.page', 'label' => $label('notifications'), 'icon' => 'bell', 'group' => 'account', 'ability' => null],

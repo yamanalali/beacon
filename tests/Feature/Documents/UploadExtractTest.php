@@ -30,6 +30,7 @@ class UploadExtractTest extends TestCase
         $this->enterprise = Enterprise::query()->create(['business_name' => 'منشأة', 'location' => 'damascus']);
         $this->sme = User::factory()->create(['role' => UserRole::SmeUser]);
         $this->enterprise->members()->attach($this->sme->id);
+        config(['ai.ocr.driver' => 'ai', 'ai.driver' => 'fake']);
         $this->app->bind(ReceiptExtractor::class, fn () => new class implements ReceiptExtractor {
             public function name(): string { return 'fake'; }
             public function extract(Document $document): ReceiptExtractionResult
@@ -104,6 +105,18 @@ class UploadExtractTest extends TestCase
                 ->where('auth.quick_record.enterprise_public_id', $this->enterprise->public_id)
                 ->where('auth.quick_record.upload_url', route('enterprises.documents.store', ['enterprise' => $this->enterprise, 'extract' => 1]))
                 ->where('auth.quick_record.voice_url', route('ai.voice-drafts.store', $this->enterprise))
+                ->where('auth.quick_record.manual_url', route('enterprises.transactions.create', $this->enterprise)));
+    }
+
+    public function test_ocr_and_voice_urls_are_null_when_ai_ocr_are_off(): void
+    {
+        config(['ai.driver' => 'null', 'ai.ocr.driver' => null, 'ai.voice.enabled' => false]);
+
+        $this->actingAs($this->sme)->get(route('enterprises.documents.index', $this->enterprise))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('can_extract', false)
+                ->where('auth.quick_record.upload_url', null)
+                ->where('auth.quick_record.voice_url', null)
                 ->where('auth.quick_record.manual_url', route('enterprises.transactions.create', $this->enterprise)));
     }
 

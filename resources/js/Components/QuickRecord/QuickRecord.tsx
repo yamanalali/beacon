@@ -60,11 +60,13 @@ export function QuickRecordSheet({ qr, onClose }: { qr: QuickRecordProps; onClos
                 </div>
                 {view === "menu" ? (
                     <ul className="app-sheet__list">
-                        <li>
-                            <button type="button" className="app-side-link" onClick={() => setView("photo")}>
-                                <i className="bi bi-camera" aria-hidden="true" /><span>{t("quick_record.photo_invoice", undefined, "صوّر فاتورة")}</span>
-                            </button>
-                        </li>
+                        {qr.upload_url ? (
+                            <li>
+                                <button type="button" className="app-side-link" onClick={() => setView("photo")}>
+                                    <i className="bi bi-camera" aria-hidden="true" /><span>{t("quick_record.photo_invoice", undefined, "صوّر فاتورة")}</span>
+                                </button>
+                            </li>
+                        ) : null}
                         {qr.voice_url ? (
                             <li>
                                 <button type="button" className="app-side-link" onClick={() => setView("voice")}>
@@ -80,7 +82,7 @@ export function QuickRecordSheet({ qr, onClose }: { qr: QuickRecordProps; onClos
                     </ul>
                 ) : (
                     <div className="px-3 pb-4" style={{ overflowY: "auto" }}>
-                        {view === "photo" ? (
+                        {view === "photo" && qr.upload_url ? (
                             <ReceiptCapture enterpriseId={qr.enterprise_public_id} currentIds={[]} uploadUrl={withExtract(qr.upload_url)} />
                         ) : qr.voice_url ? (
                             <VoiceRecorder voiceUrl={qr.voice_url} manualUrl={qr.manual_url} onDone={onClose} />
@@ -102,6 +104,26 @@ export function QuickRecordButton({ variant = "hero" }: { variant?: "hero" | "ta
     const close = useCallback(() => { setOpen(false); btn.current?.focus(); }, []);
     const label = t("quick_record.record_transaction", undefined, "سجّل معاملة");
     if (!qr) return null;
+    if (!qr.upload_url && !qr.voice_url) {
+        return variant === "tab" ? (
+            <a href={qr.manual_url} className="app-tab">
+                <span className="btn btn-primary rounded-circle d-inline-flex align-items-center justify-content-center" style={{ width: 44, height: 44, marginTop: -14 }} aria-hidden="true">
+                    <i className="bi bi-plus-lg" />
+                </span>
+                <span className="app-tab__label">{label}</span>
+            </a>
+        ) : variant === "fab" ? (
+            <a href={qr.manual_url} className="sme-fab__btn" aria-label={label}>
+                <i className="bi bi-plus-lg" aria-hidden="true" />
+                <span>{label}</span>
+            </a>
+        ) : (
+            <a href={qr.manual_url} className="btn btn-primary btn-lg w-100 d-flex align-items-center justify-content-center gap-2 sme-primary__btn">
+                <i className="bi bi-plus-circle" aria-hidden="true" />
+                {label}
+            </a>
+        );
+    }
     return (
         <>
             {variant === "tab" ? (

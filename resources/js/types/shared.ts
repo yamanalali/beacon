@@ -18,8 +18,8 @@ export type NavigationItem = {
 
 export type QuickRecord = {
     enterprise_public_id: string;
-    /** POST multipart `file` here; uploads, reads the receipt, redirects to extractions.show. */
-    upload_url: string;
+    /** POST multipart `file` here; uploads, reads the receipt, redirects to extractions.show. Null when OCR is off. */
+    upload_url: string | null;
     /** POST multipart `audio` (JSON); null when voice is disabled. */
     voice_url: string | null;
     manual_url: string;

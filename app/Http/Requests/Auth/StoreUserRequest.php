@@ -38,7 +38,7 @@ class StoreUserRequest extends FormRequest
                     $fail(ui('validation.email_already_used'));
                 }
             }],
-            'password' => ['required', 'confirmed', Password::min(8)],
+            'password' => ['required', 'confirmed', Password::min(6)],
             'role' => ['required', Rule::enum(UserRole::class)],
         ];
     }

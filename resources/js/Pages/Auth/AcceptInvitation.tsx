@@ -33,7 +33,7 @@ export default function AcceptInvitation({
                     id="invite-password"
                     type="password"
                     autoComplete="new-password"
-                    minLength={12}
+                    minLength={6}
                     required
                     className="form-control mb-3"
                     value={form.data.password}

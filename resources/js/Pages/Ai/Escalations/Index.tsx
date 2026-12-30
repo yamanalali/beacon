@@ -34,9 +34,9 @@ function useEscalationColumns(t: ReturnType<typeof useT>): Column<EscalationRow>
     );
 }
 
-type Props = { escalations: PaginatedProps<EscalationRow>; filters: { status?: string | null }; can_escalate: boolean };
+type Props = { escalations: PaginatedProps<EscalationRow>; filters: { status?: string | null }; can_escalate: boolean; ai_available?: boolean };
 
-export default function Index({ escalations, filters, can_escalate }: Props) {
+export default function Index({ escalations, filters, can_escalate, ai_available = false }: Props) {
     const t = useT();
     const columns = useEscalationColumns(t);
 
@@ -48,7 +48,7 @@ export default function Index({ escalations, filters, can_escalate }: Props) {
                         title={t("ai.escalations.title", undefined, "الاستفسارات")}
                         description={t("ai.escalations.index_description", undefined, "الأسئلة المرسلة إلى فريق بيكون وحالتها.")}
                     />
-                    {can_escalate ? (
+                    {can_escalate && ai_available ? (
                         <Link href="/ai/pages/assistant" className="btn btn-primary">
                             <i className="bi bi-stars me-2" aria-hidden="true" />
                             {t("ai.assistant.ask", undefined, "اسأل المساعد")}

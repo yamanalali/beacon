@@ -15,6 +15,7 @@ use App\Models\Document;
 use App\Models\Enterprise;
 use App\Models\FinancialTransaction;
 use App\Navigation\PageAccess;
+use App\Support\AiFeatures;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -65,7 +66,7 @@ class DocumentController extends Controller
             'documents' => PaginatedProps::from($documents),
             'filters' => ['search' => $search],
             'can_upload' => $request->user()->can('upload', [Document::class, $enterprise]),
-            'can_extract' => $request->user()->can('create', [FinancialTransaction::class, $enterprise]),
+            'can_extract' => AiFeatures::ocrEnabled() && $request->user()->can('create', [FinancialTransaction::class, $enterprise]),
         ]);
     }
 
@@ -94,7 +95,7 @@ class DocumentController extends Controller
         // Always expose the new document's public id so the UI never has to diff lists.
         $request->session()->flash('created_document_id', $document->public_id);
 
-        if ($request->boolean('extract')) {
+        if ($request->boolean('extract') && AiFeatures::ocrEnabled()) {
             $extractor = app(StartReceiptExtractionAction::class);
 
             if ($extractor->allows($request->user(), $document)) {

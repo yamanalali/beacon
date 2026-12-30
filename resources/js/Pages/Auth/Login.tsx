@@ -1,4 +1,4 @@
-import { Link, useForm } from "@inertiajs/react";
+import { Link, useForm, usePage } from "@inertiajs/react";
 import { FormEvent } from "react";
 import { TextInput } from "../../Components/Forms/TextInput";
 import { useT } from "../../Hooks/useT";
@@ -15,6 +15,7 @@ export default function Login({
     demoAccounts?: DemoAccounts;
 }) {
     const t = useT();
+    const flash = (usePage().props as { flash?: { success?: string } }).flash;
     const form = useForm({
         email: "",
         password: "",
@@ -27,6 +28,11 @@ export default function Login({
 
     return (
         <GuestAuthLayout title={t("auth.login.title")}>
+            {flash?.success ? (
+                <div className="alert alert-success" role="status">
+                    {flash.success}
+                </div>
+            ) : null}
             <form onSubmit={submit} noValidate>
                 <TextInput
                     id="email"
@@ -58,6 +64,9 @@ export default function Login({
                 </button>
                 <p className="mt-3 mb-0">
                     <Link href="/forgot-password">{t("auth.login.forgot")}</Link>
+                </p>
+                <p className="mt-2 mb-0">
+                    <Link href="/activate">{t("auth.login.activate", undefined, "تفعيل الحساب برقم الهاتف")}</Link>
                 </p>
                 <p className="mt-2 mb-0">
                     <Link href="/register">{t("register.link")}</Link>

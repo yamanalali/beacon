@@ -197,7 +197,7 @@ $catalog = [
     'auth.two_factor.use_app' => ['ar' => 'استخدام رمز التطبيق', 'en' => 'Use authenticator app code'],
     'auth.invitation.welcome' => ['ar' => 'أهلاً {name}', 'en' => 'Hello {name}'],
     'auth.invitation.choose_password' => ['ar' => 'اختر كلمة مرور لتفعيل حسابك:', 'en' => 'Choose a password to activate your account:'],
-    'auth.invitation.password_hint' => ['ar' => 'كلمة المرور (12 محرفاً على الأقل)', 'en' => 'Password (at least 12 characters)'],
+    'auth.invitation.password_hint' => ['ar' => 'كلمة المرور (6 أحرف على الأقل)', 'en' => 'Password (at least 6 characters)'],
     'auth.invitation.activate' => ['ar' => 'تفعيل الحساب', 'en' => 'Activate account'],
     'auth.demo.title' => ['ar' => 'حسابات تجريبية', 'en' => 'Demo accounts'],
     'auth.demo.password' => ['ar' => 'كلمة المرور', 'en' => 'Password'],

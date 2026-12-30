@@ -43,6 +43,13 @@ describe("QuickRecordButton", () => {
         expect(screen.queryByRole("button", { name: "سجّل صوت" })).toBeNull();
     });
 
+    it("goes straight to manual entry when photo and voice are off", () => {
+        allow({ ...qr, upload_url: null, voice_url: null });
+        render(<QuickRecordButton />);
+        expect(screen.getByRole("link", { name: /سجّل معاملة/ }).getAttribute("href")).toBe(qr.manual_url);
+        expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
     it("photo option shows the camera capture", () => {
         allow(qr);
         render(<QuickRecordButton />);

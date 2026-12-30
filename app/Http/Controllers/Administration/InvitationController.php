@@ -74,7 +74,7 @@ class InvitationController extends Controller
 
     public function register(Request $request, string $token, RecordAuditLog $audit)
     {
-        $data = $request->validate(['password' => ['required', 'confirmed', Password::min(12)]]);
+        $data = $request->validate(['password' => ['required', 'confirmed', Password::min(6)]]);
         DB::transaction(function () use ($token, $data, $audit) {
             $invite = $this->valid($token);
             $invite = UserInvitation::query()->lockForUpdate()->findOrFail($invite->id);

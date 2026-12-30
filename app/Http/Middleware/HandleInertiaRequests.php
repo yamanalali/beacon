@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Models\Enterprise;
 use App\Models\FinancialTransaction;
 use App\Navigation\NavigationBuilder;
+use App\Support\AiFeatures;
 use App\Support\Locale;
 use App\Support\UiTranslations;
 use BackedEnum;
@@ -77,14 +78,14 @@ class HandleInertiaRequests extends Middleware
     /**
      * @return array{name: string, role: string|null}|null
      */
-    /** @var array{enterprise_public_id: string, upload_url: string, voice_url: ?string, manual_url: string}|null|false */
+    /** @var array{enterprise_public_id: string, upload_url: ?string, voice_url: ?string, manual_url: string}|null|false */
     private array|null|false $quickRecord = false;
 
     /**
      * Quick "record transaction" targets for the user's own enterprise, gated by the
      * same transaction create policy as the transaction store route.
      *
-     * @return array{enterprise_public_id: string, upload_url: string, voice_url: ?string, manual_url: string}|null
+     * @return array{enterprise_public_id: string, upload_url: ?string, voice_url: ?string, manual_url: string}|null
      */
     private function quickRecord(Request $request): ?array
     {
@@ -103,8 +104,8 @@ class HandleInertiaRequests extends Middleware
 
         return $this->quickRecord = [
             'enterprise_public_id' => $enterprise->public_id,
-            'upload_url' => route('enterprises.documents.store', ['enterprise' => $enterprise, 'extract' => 1]),
-            'voice_url' => config('ai.voice.enabled') ? route('ai.voice-drafts.store', $enterprise) : null,
+            'upload_url' => AiFeatures::ocrEnabled() ? route('enterprises.documents.store', ['enterprise' => $enterprise, 'extract' => 1]) : null,
+            'voice_url' => AiFeatures::voiceEnabled() ? route('ai.voice-drafts.store', $enterprise) : null,
             'manual_url' => route('enterprises.transactions.create', $enterprise),
         ];
     }

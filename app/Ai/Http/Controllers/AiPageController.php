@@ -12,6 +12,7 @@ use App\Ai\Support\AiDataGuard;
 use App\Ai\Support\PaginatedProps;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Support\AiFeatures;
 use App\Models\User;
 use App\Notifications\EscalationRepliedNotification;
 use Illuminate\Http\RedirectResponse;
@@ -61,6 +62,7 @@ class AiPageController extends Controller
             'escalations' => PaginatedProps::from($q->paginate(20)->withQueryString()->through(fn (AiEscalation $e) => $this->escalationProps($e))),
             'filters' => ['status' => $request->query('status')],
             'can_escalate' => true,
+            'ai_available' => AiFeatures::assistantEnabled(),
         ]);
     }
 

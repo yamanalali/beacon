@@ -15,9 +15,9 @@ class NavigationPermissionsTest extends TestCase
     use RefreshDatabase;
 
     private const EXPECTED = [
-        'sme_user' => ['dashboard.sme', 'enterprises', 'transactions', 'documents', 'reports', 'readiness', 'compliance', 'referrals', 'ai.assistant', 'ai.escalations', 'ai.knowledge', 'notifications', 'subscription', 'account', 'account.sessions'],
+        'sme_user' => ['dashboard.sme', 'enterprises', 'transactions', 'documents', 'reports', 'readiness', 'compliance', 'referrals', 'ai.escalations', 'ai.knowledge', 'notifications', 'subscription', 'account', 'account.sessions'],
         'beacon_advisor' => ['dashboard.beacon', 'enterprises', 'ai.escalations', 'ai.knowledge', 'notifications', 'account', 'account.sessions'],
-        'beacon_admin' => ['dashboard.beacon', 'enterprises', 'ai.assistant', 'ai.escalations', 'ai.knowledge', 'notifications', 'admin', 'admin.users', 'admin.registration-applications', 'admin.subscriptions', 'admin.audit-logs', 'admin.compliance', 'admin.readiness', 'admin.mfis', 'admin.baseline-fields', 'admin.knowledge', 'operations.data-control', 'account', 'account.sessions'],
+        'beacon_admin' => ['dashboard.beacon', 'enterprises', 'ai.escalations', 'ai.knowledge', 'notifications', 'admin', 'admin.users', 'admin.registration-applications', 'admin.subscriptions', 'admin.audit-logs', 'admin.compliance', 'admin.readiness', 'admin.mfis', 'admin.baseline-fields', 'admin.knowledge', 'operations.data-control', 'account', 'account.sessions'],
         'mfi_user' => ['mfi.referrals', 'notifications', 'account', 'account.sessions'],
         'technical_admin' => ['notifications', 'operations.security', 'operations.backups', 'operations.data-control', 'account', 'account.sessions'],
     ];
@@ -79,6 +79,11 @@ class NavigationPermissionsTest extends TestCase
         // Every parameterless registry item that is hidden is refused (403/404).
         foreach ((new NavigationBuilder)->definitions() as $def) {
             if (in_array($def['key'], $keys, true) || isset($def['params']) || ! \Route::has($def['route'])) {
+                continue;
+            }
+
+            // Assistant page stays reachable and shows "unavailable" while AI is off; it is only hidden from the shell.
+            if ($def['key'] === 'ai.assistant' && ! \App\Support\AiFeatures::assistantEnabled()) {
                 continue;
             }
 
