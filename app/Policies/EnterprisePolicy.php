@@ -58,6 +58,21 @@ class EnterprisePolicy
         return $this->view($user, $enterprise) && ! $enterprise->isArchived();
     }
 
+    /** SME members and Beacon admins may publish or hide the public card. */
+    public function managePublicProfile(User $user, Enterprise $enterprise): bool
+    {
+        if (! $user->permission('view', true) || $enterprise->isArchived()) {
+            return false;
+        }
+
+        if ($this->isActive($user, UserRole::BeaconAdmin)) {
+            return true;
+        }
+
+        return $this->isActive($user, UserRole::SmeUser)
+            && $enterprise->members()->whereKey($user->id)->exists();
+    }
+
     /** Directory CSV/XLSX for Beacon staff (same scope as viewAny). */
     public function exportAny(User $user): bool
     {

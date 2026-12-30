@@ -170,6 +170,7 @@ class AccountAccessTest extends TestCase
             'name' => 'طالب انضمام',
             'email' => 'applicant@example.test',
             'business_name' => 'منشأة تجريبية',
+            'subscription_plan_id' => \App\Models\SubscriptionPlan::query()->where('code', 'basic_100')->value('id'),
         ])->assertRedirect(route('register'));
 
         $this->assertDatabaseHas('registration_applications', [

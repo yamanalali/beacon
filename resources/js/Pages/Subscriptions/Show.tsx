@@ -18,8 +18,11 @@ type Props = {
     subscription: {
         status_label: string;
         in_free_year: boolean;
+        is_lifetime: boolean;
+        needs_plan: boolean;
         free_until: string | null;
         plan: string | null;
+        plan_id: number | null;
         pending_plan: string | null;
         period_ends_on: string | null;
         access_until: string | null;
@@ -36,7 +39,7 @@ type Props = {
 export default function Show({ enterprise, subscription, plans, payments, bank_account }: Props) {
     const flash = (usePage().props as { flash?: { success?: string } }).flash;
     const payment = useForm({
-        subscription_plan_id: plans[0]?.id ? String(plans[0].id) : "",
+        subscription_plan_id: subscription.plan_id ? String(subscription.plan_id) : (plans[0]?.id ? String(plans[0].id) : ""),
         billing_cycle: "monthly",
         method: "offline",
         payer: "mixed",
@@ -56,8 +59,10 @@ export default function Show({ enterprise, subscription, plans, payments, bank_a
                 {flash?.success ? <div className="alert alert-success mb-0">{flash.success}</div> : null}
                 <SectionCard title="حالة الاشتراك">
                     <p className="mb-1"><strong>{subscription.status_label}</strong></p>
-                    {subscription.free_until ? <p className="mb-1">نهاية السنة المجانية: <bdi dir="ltr">{subscription.free_until}</bdi></p> : null}
-                    <p className="mb-1">الباقة: {subscription.plan ?? "لم تُختر باقة بعد"}</p>
+                    {subscription.is_lifetime ? <p className="mb-1">هذه المنشأة مفعّلة مدى الحياة بكامل الخدمات.</p> : null}
+                    {subscription.needs_plan ? <p className="mb-1">اختر باقة وسجّل الدفع. تُفعَّل الخدمة بعد تأكيد بيكون لاستلام المبلغ.</p> : null}
+                    {subscription.free_until && !subscription.is_lifetime ? <p className="mb-1">نهاية السنة المجانية: <bdi dir="ltr">{subscription.free_until}</bdi></p> : null}
+                    <p className="mb-1">الباقة: {subscription.plan ?? (subscription.is_lifetime ? "كامل الخدمات" : "لم تُختر باقة بعد")}</p>
                     {subscription.pending_plan ? <p className="mb-1">الباقة من دورة الفوترة التالية: {subscription.pending_plan}</p> : null}
                     {subscription.period_ends_on ? <p className="mb-1">نهاية المدة الحالية: <bdi dir="ltr">{subscription.period_ends_on}</bdi></p> : null}
                     <p className="mb-1">العمليات المستخدمة في المدة الحالية: {subscription.operations_used}{subscription.operation_limit ? ` من ${subscription.operation_limit}` : ""}</p>
@@ -78,6 +83,7 @@ export default function Show({ enterprise, subscription, plans, payments, bank_a
                     </div>
                 </SectionCard>
 
+                {subscription.is_lifetime ? null : (
                 <SectionCard title="الدفع">
                     <p>الدفع أوفلاين أو بتحويل بنكي أونلاين إلى حساب بيكون. يُفعَّل الاشتراك بعد تأكيد استلام المبلغ.</p>
                     <p className="mb-3">{bank_account ? <>حساب بيكون البنكي: {bank_account}</> : "سيتم تزويد بيانات حساب بيكون البنكي."}</p>
@@ -116,7 +122,9 @@ export default function Show({ enterprise, subscription, plans, payments, bank_a
                         </ul>
                     ) : null}
                 </SectionCard>
+                )}
 
+                {subscription.is_lifetime ? null : (
                 <SectionCard title="تغيير الباقة أو الإلغاء">
                     <form onSubmit={(event) => { event.preventDefault(); change.post(`${base}/plan`, { preserveScroll: true }); }}>
                         <label className="form-label" htmlFor="change-plan">الباقة الجديدة</label>
@@ -144,6 +152,7 @@ export default function Show({ enterprise, subscription, plans, payments, bank_a
                         إلغاء الاشتراك
                     </button>
                 </SectionCard>
+                )}
             </div>
         </AppLayout>
     );

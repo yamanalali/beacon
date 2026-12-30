@@ -1,0 +1,88 @@
+.qr-print {
+    min-height: 100vh;
+    background: #f4f7f8;
+    padding: 24px 16px 40px;
+}
+.qr-print__toolbar {
+    max-width: 720px;
+    margin: 0 auto 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: space-between;
+}
+.qr-print__toolbar .btn {
+    min-height: 44px;
+}
+.qr-print__sheet {
+    max-width: 720px;
+    margin: 0 auto;
+    background: #fff;
+    border: 1px solid #d7e0e2;
+    border-radius: 16px;
+    padding: 36px 28px 32px;
+    text-align: center;
+}
+.qr-print__logo {
+    display: block;
+    width: min(220px, 70%);
+    height: auto;
+    margin: 0 auto 20px;
+}
+.qr-print__sheet h1 {
+    font-size: 28px;
+    margin: 0 0 20px;
+}
+.qr-print__code {
+    display: inline-flex;
+    justify-content: center;
+    padding: 12px;
+    border: 1px solid #d7e0e2;
+    border-radius: 12px;
+    background: #fff;
+}
+.qr-print__code svg {
+    width: 240px;
+    height: 240px;
+}
+.qr-print__hint {
+    margin: 20px 0 8px;
+    font-size: 16px;
+}
+.qr-print__url {
+    margin: 0;
+    color: #5b6b70;
+    font-size: 13px;
+    word-break: break-all;
+}
+@media print {
+    body {
+        background: #fff;
+    }
+    .qr-print {
+        background: #fff;
+        padding: 0;
+        min-height: auto;
+    }
+    .qr-print__toolbar {
+        display: none;
+    }
+    .qr-print__sheet {
+        border: 0;
+        border-radius: 0;
+        max-width: none;
+        padding: 12mm;
+    }
+    .qr-print__code svg {
+        width: 70mm;
+        height: 70mm;
+    }
+}
+@media (max-width: 575.98px) {
+    .qr-print__sheet h1 {
+        font-size: 24px;
+    }
+    .qr-print__toolbar .btn {
+        width: 100%;
+    }
+}

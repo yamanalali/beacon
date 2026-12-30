@@ -39,6 +39,8 @@ class SubscriptionController extends Controller
                 'status' => $subscription->status,
                 'status_label' => $subscription->statusLabel(),
                 'in_free_year' => $subscription->inFreeYear(),
+                'is_lifetime' => $subscription->isLifetime(),
+                'needs_plan' => ! $subscription->hasComplimentaryAccess() && $subscription->status !== 'active',
                 'free_until' => $subscription->free_until?->toDateString(),
                 'plan' => $subscription->plan?->name_ar,
                 'plan_id' => $subscription->subscription_plan_id,

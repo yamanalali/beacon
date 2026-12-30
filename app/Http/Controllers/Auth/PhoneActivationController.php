@@ -19,10 +19,20 @@ use Inertia\Response;
 
 class PhoneActivationController extends Controller
 {
-    private const SESSION_ENTERPRISE = 'phone_activation_enterprise_id';
+    public const SESSION_ENTERPRISE = 'phone_activation_enterprise_id';
 
-    public function create(): Response
+    /** form: the next account-page visit may render once. awaiting_submit: only the save request remains. */
+    private const SESSION_STEP = 'phone_activation_step';
+
+    public static function abandon(Request $request): void
     {
+        $request->session()->forget([self::SESSION_ENTERPRISE, self::SESSION_STEP]);
+    }
+
+    public function create(Request $request): Response
+    {
+        self::abandon($request);
+
         return Inertia::render('Auth/ActivatePhone');
     }
 
@@ -55,6 +65,7 @@ class PhoneActivationController extends Controller
         }
 
         $request->session()->put(self::SESSION_ENTERPRISE, $enterprise->id);
+        $request->session()->put(self::SESSION_STEP, 'form');
 
         return redirect()->route('activate.account');
     }
@@ -63,9 +74,13 @@ class PhoneActivationController extends Controller
     {
         $enterprise = $this->pendingEnterprise($request);
 
-        if ($enterprise === null) {
+        if ($enterprise === null || $request->session()->get(self::SESSION_STEP) !== 'form') {
+            self::abandon($request);
+
             return redirect()->route('activate');
         }
+
+        $request->session()->put(self::SESSION_STEP, 'awaiting_submit');
 
         return Inertia::render('Auth/ActivateAccount', [
             'business_name' => $enterprise->business_name,
@@ -75,10 +90,16 @@ class PhoneActivationController extends Controller
     public function store(Request $request, RecordAuditLog $audit, SubscriptionService $subscriptions): RedirectResponse
     {
         $enterprise = $this->pendingEnterprise($request);
+        $step = $request->session()->get(self::SESSION_STEP);
 
-        if ($enterprise === null) {
+        if ($enterprise === null || ! in_array($step, ['form', 'awaiting_submit'], true)) {
+            self::abandon($request);
+
             return redirect()->route('activate');
         }
+
+        // A failed save returns to this page once. Leaving after that asks for the phone again.
+        $request->session()->put(self::SESSION_STEP, 'form');
 
         $request->merge(['email' => strtolower(trim((string) $request->input('email')))]);
 
@@ -117,13 +138,14 @@ class PhoneActivationController extends Controller
             ])->save();
 
             $locked->members()->attach($user->id);
+            $subscriptions->forEnterprise($locked);
             $audit->record($user, 'user.phone_activated', $locked, [
                 'user_id' => $user->id,
                 'enterprise_id' => $locked->id,
             ]);
         });
 
-        $request->session()->forget(self::SESSION_ENTERPRISE);
+        self::abandon($request);
 
         return redirect()->route('login')->with('success', 'تم حفظ الحساب. سجّل الدخول بالبريد وكلمة المرور اللذين اخترتهما.');
     }
@@ -165,7 +187,7 @@ class PhoneActivationController extends Controller
         $enterprise = Enterprise::query()->notArchived()->find((int) $id);
 
         if ($enterprise === null || $enterprise->members()->exists()) {
-            $request->session()->forget(self::SESSION_ENTERPRISE);
+            self::abandon($request);
 
             return null;
         }

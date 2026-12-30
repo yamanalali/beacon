@@ -10,6 +10,7 @@ import {
     type BaselinePayload,
 } from "../../Components/SMEs/BaselineSurveyPanel";
 import { governorateLabels } from "../../lib/governorates";
+import { PublicProfileCard, type PublicProfileSettings } from "../../Components/SMEs/PublicProfileCard";
 import "../../../css/enterprise-profile.css";
 
 type Person = { id: number; name: string; email?: string };
@@ -52,6 +53,7 @@ type Props = {
     can_restore?: boolean;
     can_detach_member?: boolean;
     can_detach_advisor?: boolean;
+    public_profile?: PublicProfileSettings | null;
 };
 type Tab = "overview" | "details" | "baseline" | "readiness" | "team";
 
@@ -156,6 +158,7 @@ export default function Show({
     can_restore = false,
     can_detach_member = false,
     can_detach_advisor = false,
+    public_profile = null,
 }: Props) {
     const t = useT();
     const baselineData: BaselinePayload = baseline ?? {
@@ -593,6 +596,12 @@ export default function Show({
                                     />
                                 </button>
                             </section>
+                            {public_profile ? (
+                                <PublicProfileCard
+                                    enterpriseId={enterprise.public_id}
+                                    settings={public_profile}
+                                />
+                            ) : null}
                             <SectionCard title={t("smes.show.contact_section", undefined, "جهة الاتصال")}>
                                 <dl className="enterprise-profile__fields enterprise-profile__fields--single">
                                     <Field

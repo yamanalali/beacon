@@ -63,6 +63,7 @@ class BeaconDecisionsTest extends TestCase
             'business_name' => 'منشأة ثانية',
             'city' => 'حمص',
             'status' => 'pending',
+            'subscription_plan_id' => SubscriptionPlan::query()->where('code', 'basic_100')->value('id'),
         ]);
 
         $this->actingAs($this->admin())
@@ -74,7 +75,8 @@ class BeaconDecisionsTest extends TestCase
         $this->assertSame('homs', $enterprise->location);
         $this->assertDatabaseHas('enterprise_subscriptions', [
             'enterprise_id' => $enterprise->id,
-            'status' => 'free_year',
+            'status' => 'pending',
+            'subscription_plan_id' => SubscriptionPlan::query()->where('code', 'basic_100')->value('id'),
         ]);
     }
 
@@ -95,7 +97,7 @@ class BeaconDecisionsTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Subscriptions/Show')
-                ->where('subscription.in_free_year', true)
+                ->where('subscription.is_lifetime', true)
                 ->where('plans.0.monthly_price', '25.00')
                 ->where('plans.0.annual_price', '250.00')
                 ->where('plans.3.monthly_price', '100.00'));
@@ -129,8 +131,9 @@ class BeaconDecisionsTest extends TestCase
 
         $basic = SubscriptionPlan::query()->where('code', 'basic_100')->sole();
         $higher = SubscriptionPlan::query()->where('code', 'operations_300')->sole();
-        EnterpriseSubscription::query()->create([
-            'enterprise_id' => $enterprise->id,
+        EnterpriseSubscription::query()->updateOrCreate(
+            ['enterprise_id' => $enterprise->id],
+            [
             'subscription_plan_id' => $basic->id,
             'status' => 'active',
             'billing_cycle' => 'monthly',
@@ -269,8 +272,9 @@ class BeaconDecisionsTest extends TestCase
         $sme = User::factory()->create(['role' => UserRole::SmeUser]);
         $enterprise->members()->attach($sme);
         $plan = SubscriptionPlan::query()->where('code', 'basic_100')->sole();
-        EnterpriseSubscription::query()->create([
-            'enterprise_id' => $enterprise->id,
+        EnterpriseSubscription::query()->updateOrCreate(
+            ['enterprise_id' => $enterprise->id],
+            [
             'subscription_plan_id' => $plan->id,
             'status' => 'active',
             'billing_cycle' => 'monthly',
@@ -305,8 +309,9 @@ class BeaconDecisionsTest extends TestCase
     public function test_annual_subscription_counts_operations_per_calendar_month(): void
     {
         $enterprise = Enterprise::query()->create(['business_name' => 'سنوي', 'location' => 'damascus']);
-        $subscription = EnterpriseSubscription::query()->create([
-            'enterprise_id' => $enterprise->id,
+        $subscription = EnterpriseSubscription::query()->updateOrCreate(
+            ['enterprise_id' => $enterprise->id],
+            [
             'subscription_plan_id' => SubscriptionPlan::query()->where('code', 'basic_100')->value('id'),
             'status' => 'active',
             'billing_cycle' => 'annual',
@@ -352,8 +357,9 @@ class BeaconDecisionsTest extends TestCase
     {
         $enterprise = Enterprise::query()->create(['business_name' => 'تجديد', 'location' => 'damascus']);
         $plan = SubscriptionPlan::query()->where('code', 'basic_100')->sole();
-        $subscription = EnterpriseSubscription::query()->create([
-            'enterprise_id' => $enterprise->id,
+        $subscription = EnterpriseSubscription::query()->updateOrCreate(
+            ['enterprise_id' => $enterprise->id],
+            [
             'subscription_plan_id' => $plan->id,
             'status' => 'active',
             'billing_cycle' => 'monthly',

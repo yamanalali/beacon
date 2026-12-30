@@ -44,6 +44,10 @@ class Enterprise extends Model
             'female_employee_count' => 'integer',
             'male_employee_count' => 'integer',
             'archived_at' => 'datetime',
+            'public_profile_enabled' => 'boolean',
+            'public_show_sector' => 'boolean',
+            'public_show_location' => 'boolean',
+            'public_show_registration' => 'boolean',
         ];
     }
 

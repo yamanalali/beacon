@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Ai\Models\Concerns\HasPublicId;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Public self-registration request. Does not create an active login until Beacon reviews it.
@@ -22,7 +23,13 @@ class RegistrationApplication extends Model
         'business_name',
         'city',
         'notes',
+        'subscription_plan_id',
     ];
+
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(SubscriptionPlan::class, 'subscription_plan_id');
+    }
 
     protected $hidden = ['id', 'completion_token_hash'];
 

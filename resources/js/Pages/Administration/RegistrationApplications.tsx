@@ -12,6 +12,7 @@ type Application = {
     business_name: string;
     city: string | null;
     notes: string | null;
+    plan: string | null;
     status: string;
     status_label: string;
     review_note: string | null;
@@ -91,6 +92,7 @@ export default function RegistrationApplications({ applications }: { application
                                 <dt className="col-4">البريد</dt><dd className="col-8"><bdi dir="ltr">{application.email}</bdi></dd>
                                 <dt className="col-4">الهاتف</dt><dd className="col-8">{application.phone ?? "—"}</dd>
                                 <dt className="col-4">المدينة</dt><dd className="col-8">{application.city ?? "—"}</dd>
+                                <dt className="col-4">الباقة</dt><dd className="col-8">{application.plan ?? "—"}</dd>
                                 <dt className="col-4">الحالة</dt><dd className="col-8">{application.status_label}</dd>
                                 {application.notes ? <><dt className="col-4">ملاحظات الطلب</dt><dd className="col-8">{application.notes}</dd></> : null}
                                 {application.review_note ? <><dt className="col-4">ملاحظة بيكون</dt><dd className="col-8">{application.review_note}</dd></> : null}

@@ -26,7 +26,7 @@ export default function ActivateAccount({ business_name }: { business_name: stri
                 {t(
                     "auth.activate.save_hint",
                     undefined,
-                    "احفظ البريد وكلمة المرور. ستستخدمهما لاحقاً لتسجيل الدخول إلى حسابك.",
+                    "احفظ البريد وكلمة المرور قبل الخروج. إذا غادرت الصفحة قبل الحفظ، أدخل رقم الهاتف من جديد.",
                 )}
             </p>
             <form onSubmit={submit} noValidate>

@@ -12,6 +12,9 @@ use App\Actions\Enterprises\DetachAdvisorAction;
 use App\Actions\Enterprises\DetachEnterpriseMemberAction;
 use App\Actions\Enterprises\RestoreEnterpriseAction;
 use App\Actions\Enterprises\UpdateEnterpriseProfileAction;
+use App\Actions\Enterprises\UpdateEnterprisePublicProfileAction;
+use App\Http\Requests\Enterprises\UpdatePublicProfileRequest;
+use App\Support\PublicProfileQr;
 use App\Enums\EnterpriseProgrammeStage;
 use App\Enums\EnterpriseRegistrationStatus;
 use App\Enums\UserRole;
@@ -168,6 +171,7 @@ class EnterpriseController extends Controller
             'can_restore' => $user->can('restore', $enterprise),
             'can_detach_member' => $user->can('detachMember', $enterprise),
             'can_detach_advisor' => $user->can('detachAdvisor', $enterprise),
+            'public_profile' => $this->publicProfilePayload($enterprise, $user),
         ];
 
         if ($isStaff) {
@@ -222,6 +226,23 @@ class EnterpriseController extends Controller
         }
 
         return Inertia::render('SMEs/Show', $payload);
+    }
+
+    public function updatePublicProfile(
+        UpdatePublicProfileRequest $request,
+        Enterprise $enterprise,
+        UpdateEnterprisePublicProfileAction $action,
+    ): RedirectResponse {
+        $action->execute($request->user(), $enterprise, [
+            'enabled' => $request->boolean('enabled'),
+            'show_sector' => $request->boolean('show_sector'),
+            'show_location' => $request->boolean('show_location'),
+            'show_registration' => $request->boolean('show_registration'),
+        ]);
+
+        return redirect()
+            ->route('enterprises.show', $enterprise)
+            ->with('success', 'تم حفظ إعدادات الصفحة العامة ورمز QR.');
     }
 
     public function edit(Enterprise $enterprise): Response
@@ -398,5 +419,43 @@ class EnterpriseController extends Controller
                 ?? $enterprise->programme_stage,
             'progress_summary' => $enterprise->progress_summary,
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function publicProfilePayload(Enterprise $enterprise, User $user): array
+    {
+        $enabled = (bool) $enterprise->public_profile_enabled && ! $enterprise->isArchived();
+        $url = route('public-profile.show', $enterprise);
+
+        return [
+            'enabled' => $enabled,
+            'show_sector' => (bool) $enterprise->public_show_sector,
+            'show_location' => (bool) $enterprise->public_show_location,
+            'show_registration' => (bool) $enterprise->public_show_registration,
+            'url' => $url,
+            'print_url' => route('enterprises.public-profile.print', $enterprise),
+            'qr_svg' => $enabled ? PublicProfileQr::svg($url) : null,
+            'can_manage' => $user->can('managePublicProfile', $enterprise),
+        ];
+    }
+
+    public function printPublicProfile(Request $request, Enterprise $enterprise): Response|RedirectResponse
+    {
+        $this->authorize('view', $enterprise);
+
+        if ($enterprise->isArchived() || ! $enterprise->public_profile_enabled) {
+            return redirect()->route('enterprises.show', $enterprise);
+        }
+
+        $url = route('public-profile.show', $enterprise);
+
+        return Inertia::render('PublicProfile/Print', [
+            'business_name' => $enterprise->business_name,
+            'url' => $url,
+            'qr_svg' => PublicProfileQr::svg($url),
+            'back_url' => route('enterprises.show', $enterprise),
+        ]);
     }
 }

@@ -20,14 +20,54 @@ class SubscriptionService
 {
     public function forEnterprise(Enterprise $enterprise): EnterpriseSubscription
     {
-        return EnterpriseSubscription::query()->firstOrCreate(
+        $existing = EnterpriseSubscription::query()->where('enterprise_id', $enterprise->id)->first();
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        if ($enterprise->baselineProfile()->exists()) {
+            return $this->grantLifetime($enterprise);
+        }
+
+        return $this->startPending($enterprise);
+    }
+
+    public function grantLifetime(Enterprise $enterprise): EnterpriseSubscription
+    {
+        return EnterpriseSubscription::query()->updateOrCreate(
             ['enterprise_id' => $enterprise->id],
             [
-                'status' => 'free_year',
+                'subscription_plan_id' => null,
+                'pending_plan_id' => null,
+                'status' => 'lifetime',
+                'billing_cycle' => 'monthly',
+                'payer' => 'beacon',
+                'starts_on' => ($enterprise->created_at ?? now())->toDateString(),
+                'free_until' => null,
+                'period_starts_on' => null,
+                'period_ends_on' => null,
+                'cancelled_at' => null,
+                'access_until' => null,
+            ],
+        );
+    }
+
+    public function startPending(Enterprise $enterprise, ?int $planId = null): EnterpriseSubscription
+    {
+        return EnterpriseSubscription::query()->updateOrCreate(
+            ['enterprise_id' => $enterprise->id],
+            [
+                'subscription_plan_id' => $planId,
+                'pending_plan_id' => null,
+                'status' => 'pending',
                 'billing_cycle' => 'monthly',
                 'payer' => 'mixed',
                 'starts_on' => ($enterprise->created_at ?? now())->toDateString(),
-                'free_until' => ($enterprise->created_at ?? now())->copy()->addYear()->toDateString(),
+                'free_until' => null,
+                'period_starts_on' => null,
+                'period_ends_on' => null,
+                'cancelled_at' => null,
+                'access_until' => null,
             ],
         );
     }
@@ -87,17 +127,19 @@ class SubscriptionService
     {
         $subscription = $this->forEnterprise($enterprise)->load('plan');
 
-        if ($subscription->inFreeYear()) {
+        if ($subscription->hasComplimentaryAccess()) {
             return;
         }
 
         $ended = $subscription->access_until !== null
             ? $subscription->access_until->lt(now()->startOfDay())
-            : ($subscription->subscription_plan_id === null || ($subscription->period_ends_on !== null && $subscription->period_ends_on->lt(now()->startOfDay())));
+            : ($subscription->subscription_plan_id === null || $subscription->status === 'pending' || ($subscription->period_ends_on !== null && $subscription->period_ends_on->lt(now()->startOfDay())));
 
         if ($ended) {
             throw ValidationException::withMessages([
-                'subscription' => 'انتهت مدة الاشتراك. يمكن عرض البيانات، ولا يمكن إضافة عمليات جديدة قبل تجديد الاشتراك.',
+                'subscription' => $subscription->status === 'pending'
+                    ? 'اختر باقة وسجّل الدفع. يمكن عرض البيانات، ولا يمكن إضافة عمليات جديدة قبل تأكيد بيكون للاشتراك.'
+                    : 'انتهت مدة الاشتراك. يمكن عرض البيانات، ولا يمكن إضافة عمليات جديدة قبل تجديد الاشتراك.',
             ]);
         }
 
@@ -221,7 +263,7 @@ class SubscriptionService
             return 'next_cycle';
         }
 
-        if ($subscription->inFreeYear()) {
+        if ($subscription->hasComplimentaryAccess()) {
             $subscription->update([
                 'subscription_plan_id' => $plan->id,
                 'pending_plan_id' => null,
@@ -305,7 +347,7 @@ class SubscriptionService
         $sent = 0;
         EnterpriseSubscription::query()->with(['plan', 'enterprise.members'])->whereNotNull('subscription_plan_id')->get()
             ->each(function (EnterpriseSubscription $subscription) use (&$sent): void {
-                if ($subscription->inFreeYear() || $subscription->plan?->operation_limit === null) {
+                if ($subscription->hasComplimentaryAccess() || $subscription->plan?->operation_limit === null) {
                     return;
                 }
 

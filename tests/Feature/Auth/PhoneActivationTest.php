@@ -80,5 +80,25 @@ class PhoneActivationTest extends TestCase
             'password' => '12345',
             'password_confirmation' => '12345',
         ])->assertRedirect('/activate/account')->assertSessionHasErrors('password');
+
+        $this->get('/activate/account')->assertOk();
+        $this->get('/activate/account')->assertRedirect(route('activate'));
+        $this->assertDatabaseMissing('users', ['email' => 'short@example.com']);
+    }
+
+    public function test_leaving_the_account_page_requires_the_phone_again(): void
+    {
+        Enterprise::query()->create([
+            'business_name' => 'محل الخروج',
+            'location' => 'damascus',
+            'contact_phone' => '0944555666',
+        ]);
+
+        $this->post('/activate', ['phone' => '0944555666'])->assertRedirect(route('activate.account'));
+        $this->get('/activate/account')->assertOk();
+
+        $this->get('/login')->assertOk();
+        $this->get('/activate/account')->assertRedirect(route('activate'));
+        $this->assertDatabaseCount('users', 0);
     }
 }

@@ -1,10 +1,20 @@
 import { Link, useForm, usePage } from "@inertiajs/react";
 import type { FormEvent } from "react";
+import { SelectInput } from "../../Components/Forms/SelectInput";
 import { TextInput } from "../../Components/Forms/TextInput";
 import { useT } from "../../Hooks/useT";
 import { GuestAuthLayout } from "./GuestAuthLayout";
 
-export default function Register() {
+type Plan = {
+    id: number;
+    name: string;
+    monthly_price: string;
+    annual_price: string;
+    currency: string;
+    operation_limit: number | null;
+};
+
+export default function Register({ plans = [] }: { plans?: Plan[] }) {
     const t = useT();
     const flash = (usePage().props as { flash?: { success?: string } }).flash;
     const form = useForm({
@@ -14,6 +24,7 @@ export default function Register() {
         business_name: "",
         city: "",
         notes: "",
+        subscription_plan_id: "",
     });
 
     function submit(e: FormEvent) {
@@ -180,6 +191,33 @@ export default function Register() {
                                 ) : null}
                             </div>
                         </div>
+                    </section>
+
+                    <section className="register-section" aria-labelledby="register-plan-heading">
+                        <div className="register-section__head">
+                            <span className="register-section__index" aria-hidden="true">
+                                3
+                            </span>
+                            <div>
+                                <h2 id="register-plan-heading" className="register-section__title">
+                                    {t("register.section.plan", undefined, "الباقة")}
+                                </h2>
+                                <p className="register-section__hint mb-0">{t("register.section.plan_hint", undefined, "اختر باقة الاشتراك قبل إرسال الطلب.")}</p>
+                            </div>
+                        </div>
+                        <SelectInput
+                            id="subscription_plan_id"
+                            label={t("register.plan", undefined, "باقة الاشتراك")}
+                            value={form.data.subscription_plan_id}
+                            placeholder={t("register.plan_placeholder", undefined, "اختر الباقة")}
+                            options={plans.map((plan) => ({
+                                value: String(plan.id),
+                                label: `${plan.name} — ${plan.monthly_price} ${plan.currency} / شهر`,
+                            }))}
+                            onChange={(value) => form.setData("subscription_plan_id", value)}
+                            error={form.errors.subscription_plan_id}
+                            required
+                        />
                     </section>
 
                     <div className="register-actions">

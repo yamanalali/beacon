@@ -47,11 +47,27 @@ class EnterpriseSubscription extends Model
 
     public function inFreeYear(): bool
     {
-        return $this->free_until !== null && $this->free_until->gte(now()->startOfDay());
+        return $this->status !== 'lifetime'
+            && $this->free_until !== null
+            && $this->free_until->gte(now()->startOfDay());
+    }
+
+    public function isLifetime(): bool
+    {
+        return $this->status === 'lifetime';
+    }
+
+    public function hasComplimentaryAccess(): bool
+    {
+        return $this->isLifetime() || $this->inFreeYear();
     }
 
     public function statusLabel(): string
     {
+        if ($this->isLifetime()) {
+            return 'مفعّل مدى الحياة';
+        }
+
         if ($this->inFreeYear()) {
             return 'سنة مجانية بكامل الخدمات';
         }
@@ -60,7 +76,7 @@ class EnterpriseSubscription extends Model
             'active' => 'اشتراك فعّال',
             'cancelled' => 'ملغى، والخدمة مستمرة حتى نهاية المدة',
             'expired' => 'منتهي',
-            default => 'بانتظار الاشتراك',
+            default => 'بانتظار اختيار الباقة والدفع',
         };
     }
 }

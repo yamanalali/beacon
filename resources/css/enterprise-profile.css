@@ -872,6 +872,44 @@
     font-size: 13px;
     line-height: 1.4;
 }
+.enterprise-public-qr {
+    text-align: center;
+}
+.enterprise-public-qr__code {
+    display: inline-flex;
+    justify-content: center;
+    padding: 12px;
+    background: #fff;
+    border: 1px solid var(--app-border);
+    border-radius: 12px;
+    margin-block-end: 12px;
+}
+.enterprise-public-qr__code svg {
+    width: 180px;
+    height: 180px;
+}
+.enterprise-public-qr .btn,
+.enterprise-profile .form-check {
+    min-height: 44px;
+}
+@media print {
+    body * {
+        visibility: hidden;
+    }
+    .enterprise-public-qr,
+    .enterprise-public-qr * {
+        visibility: visible;
+    }
+    .enterprise-public-qr {
+        position: absolute;
+        inset-inline-start: 0;
+        top: 0;
+        width: 100%;
+    }
+    .enterprise-public-qr .btn {
+        display: none;
+    }
+}
 @media (max-width: 991.98px) {
     .baseline-survey__highlight {
         grid-template-columns: repeat(2, minmax(0, 1fr));

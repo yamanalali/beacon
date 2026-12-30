@@ -38,6 +38,10 @@ class BaselineImportTest extends TestCase
         $this->assertNotNull($enterprise);
         $this->assertSame('0954202488', $enterprise->contact_phone);
         $this->assertSame('راتب محمد رجب', $enterprise->owner_name);
+        $this->assertDatabaseHas('enterprise_subscriptions', [
+            'enterprise_id' => $enterprise->id,
+            'status' => 'lifetime',
+        ]);
         $this->assertNotNull($enterprise->address_line);
 
         $profile = EnterpriseBaselineProfile::query()->where('enterprise_id', $enterprise->id)->first();

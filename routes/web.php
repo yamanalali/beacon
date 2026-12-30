@@ -27,6 +27,9 @@ Route::get('/case-studies/{caseStudy}', [\App\Http\Controllers\Landing\CaseStudy
 Route::get('/knowledge', [\App\Http\Controllers\Landing\KnowledgeController::class, 'index'])->name('landing.knowledge');
 Route::get('/knowledge/{article}', [\App\Http\Controllers\Landing\KnowledgeController::class, 'show'])->name('landing.knowledge.show');
 Route::get('/contact', fn () => Inertia::render('Landing/Contact'))->name('landing.contact');
+Route::get('/p/{enterprise:public_id}', [\App\Http\Controllers\PublicEnterpriseProfileController::class, 'show'])
+    ->middleware('throttle:60,1')
+    ->name('public-profile.show');
 
 foreach ([
     __DIR__.'/auth.php',

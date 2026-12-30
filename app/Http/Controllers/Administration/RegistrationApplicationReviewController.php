@@ -25,6 +25,7 @@ class RegistrationApplicationReviewController extends Controller
     public function index(): Response
     {
         $applications = RegistrationApplication::query()
+            ->with('plan')
             ->latest()
             ->paginate(20)
             ->through(fn (RegistrationApplication $application) => [
@@ -35,6 +36,7 @@ class RegistrationApplicationReviewController extends Controller
                 'business_name' => $application->business_name,
                 'city' => $application->city,
                 'notes' => $application->notes,
+                'plan' => $application->plan?->name_ar,
                 'status' => $application->status,
                 'status_label' => self::statusLabel((string) $application->status),
                 'review_note' => $application->review_note,
@@ -63,7 +65,11 @@ class RegistrationApplicationReviewController extends Controller
                     'decision' => 'يوجد حساب مسجّل بهذا البريد. لا يمكن إنشاء منشأة جديدة ودعوة مكررة — راجع الحساب أو اطلب بريداً آخر.',
                 ]);
             }
-            app(\App\Services\Subscriptions\SubscriptionService::class)->assertFreeYearSlotAvailable();
+            if ($application->subscription_plan_id === null) {
+                throw ValidationException::withMessages([
+                    'decision' => 'طلب الانضمام لا يتضمن باقة. اطلب من العميل اختيار باقة قبل الموافقة.',
+                ]);
+            }
         }
 
         $invitationUrl = null;
@@ -105,15 +111,9 @@ class RegistrationApplicationReviewController extends Controller
                 $application->invitation_id = $invitation->id;
                 $invitationUrl = route('invitations.accept', $token);
 
-                \App\Models\EnterpriseSubscription::query()->firstOrCreate(
-                    ['enterprise_id' => $enterprise->id],
-                    [
-                        'status' => 'free_year',
-                        'billing_cycle' => 'monthly',
-                        'payer' => 'mixed',
-                        'starts_on' => now()->toDateString(),
-                        'free_until' => now()->addYear()->toDateString(),
-                    ],
+                app(\App\Services\Subscriptions\SubscriptionService::class)->startPending(
+                    $enterprise,
+                    $application->subscription_plan_id,
                 );
             }
 

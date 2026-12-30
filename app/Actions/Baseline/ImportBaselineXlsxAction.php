@@ -7,6 +7,7 @@ use App\Models\BaselineProfileField;
 use App\Models\Enterprise;
 use App\Models\EnterpriseBaselineProfile;
 use App\Models\User;
+use App\Services\Subscriptions\SubscriptionService;
 use App\Support\Baseline\KoboXlsxReader;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -133,6 +134,8 @@ class ImportBaselineXlsxAction
         $profile->imported_at = now();
         $profile->imported_by = $actor?->id;
         $profile->save();
+
+        app(SubscriptionService::class)->grantLifetime($enterprise);
 
         return $isNew ? 'created' : 'updated';
     }

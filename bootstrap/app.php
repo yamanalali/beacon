@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ClearAbandonedPhoneActivation;
 use App\Http\Middleware\EnsureMfaEnrollment;
 use App\Http\Middleware\EnsureSessionCredentialsCurrent;
 use App\Http\Middleware\EnsureSignatureOnboarding;
@@ -29,6 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             SetLocale::class,
+            ClearAbandonedPhoneActivation::class,
             HandleInertiaRequests::class,
             SecurityHeaders::class,
             EnsureUserIsActive::class,
