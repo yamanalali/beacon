@@ -143,7 +143,7 @@ export function PwaInstallPrompt() {
                 </button>
 
                 <div className="pwa-install__icon" aria-hidden="true">
-                    <img src="/icons/icon-192.png" alt="" width={48} height={48} />
+                    <img src="/icons/icon-192-v3.png" alt="" width={48} height={48} />
                 </div>
 
                 <div className="pwa-install__body">

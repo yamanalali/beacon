@@ -55,7 +55,7 @@ class OfflineController extends Controller
         $path = public_path('build/manifest.json');
         abort_unless(is_file($path), 503);
         $manifest = json_decode(file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
-        $assets = ['/offline.html', '/offline-core.js', '/offline-reports.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
+        $assets = ['/offline.html', '/offline-core.js', '/offline-reports.js', '/manifest.webmanifest', '/icons/icon-192-v3.png', '/icons/icon-512-v3.png'];
         foreach ($manifest as $entry) {
             foreach ([$entry['file'], ...($entry['css'] ?? []), ...($entry['assets'] ?? [])] as $file) {
                 $assets[] = '/build/'.$file;

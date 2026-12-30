@@ -2,7 +2,7 @@ import { localReport } from './offline-reports.js';
 import { data, entries, metadata, setMetadata, clearScope, enqueue, mutation, cacheable, replayRequest, syncState, entryDetails, MAX_AGE } from './offline-core.js';
 const PRIVATE = 'beacon-private-';
 /** Bump to force every installed client to activate this worker and drop poisoned caches. */
-const SW_REVISION = '2026-11-21-preview-guard';
+const SW_REVISION = '2026-12-31-pwa-icons-v3';
 const RUNTIME_SCRIPTS = ['/offline-core.js', '/offline-reports.js', '/sw.js'];
 const PRIVATE_FILE = /\/(?:export|download|preview)(?:\/|$)/;
 let syncing;

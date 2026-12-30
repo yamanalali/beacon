@@ -8,10 +8,10 @@
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="default">
         <meta name="apple-mobile-web-app-title" content="{{ app()->getLocale() === 'en' ? 'Beacon' : 'بيكون' }}">
-        <link rel="manifest" href="/manifest.webmanifest">
-        <link rel="icon" href="/favicon.ico?v=2" sizes="any">
-        <link rel="icon" href="/favicon.png?v=2" type="image/png" sizes="32x32">
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+        <link rel="manifest" href="/manifest.webmanifest?v=3">
+        <link rel="icon" href="/favicon.ico?v=3" sizes="any">
+        <link rel="icon" href="/favicon.png?v=3" type="image/png" sizes="32x32">
+        <link rel="apple-touch-icon" href="/apple-touch-icon-v3.png">
         <title>{{ app()->getLocale() === 'en' ? 'Beacon' : 'بيكون' }}</title>
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx'])
