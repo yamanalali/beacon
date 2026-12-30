@@ -30,6 +30,11 @@ class PublicEnterpriseProfileController extends Controller
                 ?? $enterprise->registration_status;
         }
 
+        view()->share([
+            'shareTitle' => $enterprise->business_name,
+            'shareDescription' => UiTranslations::get('public_profile.kicker'),
+        ]);
+
         return Inertia::render('PublicProfile/Show', [
             'profile' => [
                 'business_name' => $enterprise->business_name,

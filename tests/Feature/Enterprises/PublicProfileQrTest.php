@@ -72,7 +72,10 @@ class PublicProfileQrTest extends TestCase
             ->assertDontSee('0999333444')
             ->assertDontSee('secret@example.com')
             ->assertDontSee('صاحب سري')
-            ->assertDontSee('شارع خاص');
+            ->assertDontSee('شارع خاص')
+            ->assertSee('property="og:title"', false)
+            ->assertSee('مخبز النور', false)
+            ->assertSee('بطاقة منشأة على منصة بيكون', false);
     }
 
     public function test_sme_can_enable_own_public_profile_and_qr_appears(): void
