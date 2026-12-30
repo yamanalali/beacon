@@ -10,8 +10,8 @@
         <meta name="apple-mobile-web-app-title" content="{{ app()->getLocale() === 'en' ? 'Beacon' : 'بيكون' }}">
         @php
             $shareTitle = $shareTitle ?? \App\Support\UiTranslations::get('landing.meta_title');
-            $shareDescription = $shareDescription ?? \App\Support\UiTranslations::get('landing.hero.subtitle');
-            $shareImage = url('/images/brand/share-card-v1.jpg');
+            $shareDescription = $shareDescription ?? \App\Support\UiTranslations::get('landing.share_description');
+            $shareImage = url('/images/brand/share-card-v2.jpg');
             $shareUrl = url()->current();
         @endphp
         <meta name="description" content="{{ $shareDescription }}">
@@ -23,6 +23,8 @@
         <meta property="og:description" content="{{ $shareDescription }}">
         <meta property="og:url" content="{{ $shareUrl }}">
         <meta property="og:image" content="{{ $shareImage }}">
+        <meta property="og:image:secure_url" content="{{ $shareImage }}">
+        <meta property="og:image:type" content="image/jpeg">
         <meta property="og:image:width" content="1200">
         <meta property="og:image:height" content="630">
         <meta property="og:image:alt" content="{{ $shareTitle }}">

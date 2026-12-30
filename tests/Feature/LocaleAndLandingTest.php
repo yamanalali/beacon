@@ -20,9 +20,9 @@ class LocaleAndLandingTest extends TestCase
             ->assertSee('property="og:title"', false)
             ->assertSee('بيكون — منصة إدارة المنشآت', false)
             ->assertSee('property="og:description"', false)
-            ->assertSee('نظّم المالية، تابع الامتثال، واستعد للإحالة التمويلية', false)
+            ->assertSee('سجلات أوضح للمنشآت ومتابعة الامتثال والجاهزية', false)
             ->assertSee('property="og:image"', false)
-            ->assertSee('/images/brand/share-card-v1.jpg', false)
+            ->assertSee('/images/brand/share-card-v2.jpg', false)
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Landing/Home')
                 ->where('locale', 'ar')
