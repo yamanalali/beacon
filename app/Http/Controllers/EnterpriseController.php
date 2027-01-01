@@ -59,24 +59,11 @@ class EnterpriseController extends Controller
         $search = $request->string('search')->trim()->toString();
         $includeArchived = $request->boolean('include_archived') && $user->role === UserRole::BeaconAdmin;
 
-        $enterprises = Enterprise::query()
-            ->when(! $includeArchived, fn ($query) => $query->notArchived())
-            ->when($user->role === UserRole::BeaconAdvisor, function ($query) use ($user) {
-                $query->whereHas('advisors', fn ($advisors) => $advisors->whereKey($user->id));
-            })
-            ->when($search !== '', function ($query) use ($search) {
-                $query->where('business_name', 'like', '%'.$search.'%');
-            })
+        $enterprises = $this->directoryQuery($user, $search, $includeArchived)
             ->orderBy('business_name')
             ->paginate(15)
             ->withQueryString()
-            ->through(fn (Enterprise $enterprise) => [
-                'public_id' => $enterprise->public_id,
-                'business_name' => $enterprise->business_name,
-                'sector' => $enterprise->sector,
-                'location' => $enterprise->location,
-                'archived' => $enterprise->isArchived(),
-            ]);
+            ->through(fn (Enterprise $enterprise) => $this->directoryRow($enterprise));
 
         return Inertia::render('SMEs/Index', [
             'enterprises' => $enterprises,
@@ -99,26 +86,29 @@ class EnterpriseController extends Controller
 
         $locationLabels = \App\Support\SyrianGovernorates::arabic();
 
-        $rows = Enterprise::query()
-            ->notArchived()
-            ->when($user->role === UserRole::BeaconAdvisor, function ($query) use ($user) {
-                $query->whereHas('advisors', fn ($advisors) => $advisors->whereKey($user->id));
-            })
-            ->when($search !== '', function ($query) use ($search) {
-                $query->where('business_name', 'like', '%'.$search.'%');
-            })
+        $rows = $this->directoryQuery($user, $search, false)
             ->orderBy('business_name')
             ->limit(10000)
             ->get()
-            ->map(fn (Enterprise $enterprise) => [
-                $enterprise->public_id,
-                $enterprise->business_name,
-                $enterprise->sector ?? '',
-                $locationLabels[$enterprise->location] ?? ($enterprise->location ?? ''),
-            ])
+            ->map(function (Enterprise $enterprise) use ($locationLabels) {
+                $row = $this->directoryRow($enterprise);
+
+                return [
+                    $row['public_id'],
+                    $row['business_name'],
+                    $row['owner_name'] ?? '',
+                    $row['contact_name'] ?? '',
+                    $row['contact_phone'] ?? '',
+                    $row['contact_email'] ?? '',
+                    $row['sector'] ?? '',
+                    $locationLabels[$enterprise->location] ?? ($enterprise->location ?? ''),
+                    $row['registration_status_label'] ?? '',
+                    $row['programme_stage_label'] ?? '',
+                ];
+            })
             ->all();
 
-        $headers = ['المعرف', 'اسم المنشأة', 'القطاع', 'الموقع'];
+        $headers = ['المعرف', 'اسم المنشأة', 'اسم المالك', 'اسم جهة الاتصال', 'الهاتف', 'البريد الإلكتروني', 'القطاع', 'الموقع', 'حالة التسجيل', 'مرحلة البرنامج'];
 
         $audit->record($user, 'enterprises.list.exported', $user, [
             'format' => $format,
@@ -457,5 +447,55 @@ class EnterpriseController extends Controller
             'qr_svg' => PublicProfileQr::svg($url),
             'back_url' => route('enterprises.show', $enterprise),
         ]);
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<Enterprise>
+     */
+    private function directoryQuery(User $user, string $search, bool $includeArchived)
+    {
+        return Enterprise::query()
+            ->with(['members' => fn ($query) => $query->select('users.id', 'users.email', 'users.role')])
+            ->when(! $includeArchived, fn ($query) => $query->notArchived())
+            ->when($user->role === UserRole::BeaconAdvisor, function ($query) use ($user) {
+                $query->whereHas('advisors', fn ($advisors) => $advisors->whereKey($user->id));
+            })
+            ->when($search !== '', function ($query) use ($search) {
+                $like = '%'.$search.'%';
+                $query->where(function ($inner) use ($like) {
+                    $inner->where('business_name', 'like', $like)
+                        ->orWhere('owner_name', 'like', $like)
+                        ->orWhere('contact_name', 'like', $like)
+                        ->orWhere('contact_phone', 'like', $like)
+                        ->orWhere('contact_email', 'like', $like)
+                        ->orWhereHas('members', fn ($members) => $members->where('email', 'like', $like));
+                });
+            });
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function directoryRow(Enterprise $enterprise): array
+    {
+        $memberEmail = $enterprise->members
+            ->first(fn (User $member) => $member->role === UserRole::SmeUser && filled($member->email))
+            ?->email;
+
+        return [
+            'public_id' => $enterprise->public_id,
+            'business_name' => $enterprise->business_name,
+            'sector' => $enterprise->sector,
+            'location' => $enterprise->location,
+            'owner_name' => $enterprise->owner_name,
+            'contact_name' => $enterprise->contact_name,
+            'contact_phone' => $enterprise->contact_phone,
+            'contact_email' => filled($enterprise->contact_email) ? $enterprise->contact_email : $memberEmail,
+            'registration_status_label' => EnterpriseRegistrationStatus::tryFromMixed($enterprise->registration_status)?->label()
+                ?? $enterprise->registration_status,
+            'programme_stage_label' => EnterpriseProgrammeStage::tryFromMixed($enterprise->programme_stage)?->label()
+                ?? $enterprise->programme_stage,
+            'archived' => $enterprise->isArchived(),
+        ];
     }
 }

@@ -43,6 +43,20 @@ class AccountAccessTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
+        $this->assertNotNull($user->fresh()->last_login_at);
+    }
+
+    public function test_failed_login_does_not_record_last_login(): void
+    {
+        $user = User::factory()->create();
+
+        $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'wrong-password',
+        ])->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+        $this->assertNull($user->fresh()->last_login_at);
     }
 
     public function test_sme_user_cannot_open_users(): void

@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\Auth\RecordSuccessfulLogin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\User;
 use App\Support\AccountSecurity;
 use App\Support\TwoFactor\TwoFactorService;
 use Illuminate\Http\RedirectResponse;
@@ -42,6 +44,10 @@ class AuthenticatedSessionController extends Controller
         }
 
         $request->session()->regenerate();
+
+        if ($user instanceof User) {
+            app(RecordSuccessfulLogin::class)($user);
+        }
 
         if (Route::has('home')) {
             return redirect()->intended(route('home'));

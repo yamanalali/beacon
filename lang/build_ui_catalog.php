@@ -44,6 +44,15 @@ $catalog = [
         'ar' => 'أضِف بيكون إلى شاشتك الرئيسية لفتحه كتطبيق بسرعة وسهولة.',
         'en' => 'Add Beacon to your home screen for a faster app-like experience.',
     ],
+    'pwa.install.android_manual_body' => [
+        'ar' => 'ثبّت بيكون كتطبيق على جهازك من قائمة المتصفح.',
+        'en' => 'Install Beacon as an app from the browser menu.',
+    ],
+    'pwa.install.android_step1' => ['ar' => 'افتح قائمة المتصفح.', 'en' => 'Open the browser menu.'],
+    'pwa.install.android_step2' => [
+        'ar' => 'اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».',
+        'en' => 'Choose “Install app” or “Add to Home screen”.',
+    ],
     'pwa.install.ios_body' => [
         'ar' => 'ثبّت بيكون كتطبيق على جهازك من متصفح سفاري.',
         'en' => 'Install Beacon as an app from Safari.',
@@ -54,6 +63,11 @@ $catalog = [
         'ar' => 'اختر «إضافة إلى الشاشة الرئيسية».',
         'en' => 'Choose “Add to Home Screen”.',
     ],
+    'pwa.install.ios_other_body' => [
+        'ar' => 'ثبّت بيكون كتطبيق بعد فتحه من متصفح سفاري.',
+        'en' => 'Install Beacon as an app after opening it in Safari.',
+    ],
+    'pwa.install.ios_other_step1' => ['ar' => 'افتح هذا الرابط في سفاري.', 'en' => 'Open this link in Safari.'],
     'pwa.install.cta' => ['ar' => 'تثبيت التطبيق', 'en' => 'Install app'],
     'pwa.install.got_it' => ['ar' => 'حسناً، فهمت', 'en' => 'Got it'],
     'pwa.install.later' => ['ar' => 'لاحقاً', 'en' => 'Not now'],

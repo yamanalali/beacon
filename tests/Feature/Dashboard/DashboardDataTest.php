@@ -228,6 +228,39 @@ class DashboardDataTest extends TestCase
         $this->actingAs($admin)->get('/dashboard/beacon/export/xlsx')->assertNotFound();
     }
 
+    public function test_beacon_dashboard_lists_enterprises_whose_users_signed_in(): void
+    {
+        $this->sme->forceFill(['last_login_at' => '2026-12-30 09:15:00'])->save();
+        $otherMember = User::factory()->create(['role' => UserRole::SmeUser, 'last_login_at' => '2026-12-31 11:00:00']);
+        $this->other->members()->attach($otherMember->id);
+        $neverLoggedIn = Enterprise::query()->create(['business_name' => 'بلا دخول', 'location' => 'damascus']);
+        $idleMember = User::factory()->create(['role' => UserRole::SmeUser]);
+        $neverLoggedIn->members()->attach($idleMember->id);
+
+        $admin = User::factory()->create(['role' => UserRole::BeaconAdmin]);
+        $this->actingAs($admin)->get('/dashboard/beacon')->assertOk()
+            ->assertInertia(fn (Assert $p) => $p
+                ->where('programme.kpis.beacon_requested_indicators.0.key', 'logged_in')
+                ->where('programme.kpis.beacon_requested_indicators.0.count', 2)
+                ->has('programme.logged_in_clients', 2)
+                ->where('programme.logged_in_clients.0.business_name', 'غيري')
+                ->where('programme.logged_in_clients.1.business_name', 'منشأتي'));
+
+        $csv = $this->actingAs($admin)->get('/dashboard/beacon/export/csv')->streamedContent();
+        $this->assertStringContainsString('العملاء الذين سجّلوا الدخول', $csv);
+        $this->assertStringContainsString('منشأتي', $csv);
+        $this->assertStringContainsString('غيري', $csv);
+        $this->assertStringNotContainsString('بلا دخول', $csv);
+
+        $advisor = User::factory()->create(['role' => UserRole::BeaconAdvisor]);
+        $this->mine->advisors()->attach($advisor->id);
+        $this->actingAs($advisor)->get('/dashboard/beacon')->assertOk()
+            ->assertInertia(fn (Assert $p) => $p
+                ->where('programme.kpis.beacon_requested_indicators.0.count', 1)
+                ->has('programme.logged_in_clients', 1)
+                ->where('programme.logged_in_clients.0.public_id', $this->mine->public_id));
+    }
+
     public function test_sme_alert_hrefs_are_reachable(): void
     {
         $this->seedBoth();

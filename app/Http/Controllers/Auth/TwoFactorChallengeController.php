@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Actions\Audit\RecordAuditLog;
+use App\Actions\Auth\RecordSuccessfulLogin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\AccountSecurity;
@@ -79,7 +80,9 @@ class TwoFactorChallengeController extends Controller
             RateLimiter::clear($limitKey);
             $request->session()->forget([self::SESSION_USER, self::SESSION_EXPIRES, self::SESSION_STAMP]);
             Auth::login($user);
-            AccountSecurity::bind($request, $user->fresh(), true);
+            $fresh = $user->fresh() ?? $user;
+            AccountSecurity::bind($request, $fresh, true);
+            app(RecordSuccessfulLogin::class)($fresh);
 
             return redirect()->intended(Route::has('home') ? route('home') : '/');
         });

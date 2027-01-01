@@ -4840,7 +4840,7 @@ a.sme-tx:active { background: var(--app-surface-alt); }
     .sme-tx { min-height: 64px; padding: 12px 14px; }
 }
 
-/* PWA install prompt — mobile only */
+/* PWA install prompt */
 .pwa-install {
     position: fixed;
     z-index: 1085;
@@ -4972,8 +4972,10 @@ a.sme-tx:active { background: var(--app-surface-alt); }
     }
 }
 @media (min-width: 992px) {
-    .pwa-install {
-        display: none;
+    .app-shell .pwa-install {
+        inset-inline: auto 24px;
+        bottom: 24px;
+        width: min(420px, calc(100vw - 48px));
     }
 }
 

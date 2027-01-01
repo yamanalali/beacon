@@ -55,6 +55,7 @@ class User extends Authenticatable
             'is_active' => 'boolean',
             'access_permissions' => 'array',
             'two_factor_approved_at' => 'datetime',
+            'last_login_at' => 'datetime',
         ];
     }
 

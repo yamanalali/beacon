@@ -62,6 +62,8 @@ class BeaconDashboardData
             $compliance->whereDate('due_date', '<=', $filters['to']);
         }
 
+        $loggedInClients = $this->loggedInClients($user, $filters);
+
         return [
             'scope' => $user->role === UserRole::BeaconAdmin ? 'all' : 'assigned',
             'kpis' => [
@@ -75,13 +77,47 @@ class BeaconDashboardData
                     ->whereIn('enterprise_id', $enterpriseIds())
                     ->awaitingStaff()->count(),
                 'overdue_compliance_count' => $compliance->count(),
-                'beacon_requested_indicators' => $this->requestedIndicators($user, $filters),
+                'beacon_requested_indicators' => $this->requestedIndicators($user, $filters, $loggedInClients->count()),
                 'referrals_by_status' => collect(array_keys(Referral::STATUS_LABELS))
                     ->map(fn (string $s) => ['status' => $s, 'label' => Referral::STATUS_LABELS[$s], 'count' => (int) ($byStatus[$s] ?? 0)])
                     ->all(),
             ],
             'recent_referrals' => $recentReferrals,
+            'logged_in_clients' => $loggedInClients->all(),
         ];
+    }
+
+    /**
+     * Enterprises whose SME member completed a successful login.
+     *
+     * @param  array{from: ?string, to: ?string, sector: ?string, region: ?string, gender: ?string}  $filters
+     * @return \Illuminate\Support\Collection<int, array{public_id: string, business_name: string, last_login_at: string|null}>
+     */
+    private function loggedInClients(User $user, array $filters)
+    {
+        return $this->enterpriseScope($user, $filters)
+            ->whereHas('members', function ($query): void {
+                $query->where('role', UserRole::SmeUser->value)
+                    ->whereNotNull('last_login_at');
+            })
+            ->with(['members' => function ($query): void {
+                $query->where('role', UserRole::SmeUser->value)
+                    ->whereNotNull('last_login_at')
+                    ->orderByDesc('last_login_at');
+            }])
+            ->orderBy('business_name')
+            ->get()
+            ->map(function (Enterprise $enterprise) {
+                $lastLogin = $enterprise->members->max('last_login_at');
+
+                return [
+                    'public_id' => $enterprise->public_id,
+                    'business_name' => $enterprise->business_name,
+                    'last_login_at' => $lastLogin?->toIso8601String(),
+                ];
+            })
+            ->sortByDesc('last_login_at')
+            ->values();
     }
 
     /**
@@ -90,7 +126,7 @@ class BeaconDashboardData
      * @param  array{from?: string|null, to?: string|null, sector?: string|null, region?: string|null, gender?: string|null}  $filters
      * @return list<array{key: string, label: string, count: int|null, basis: string}>
      */
-    private function requestedIndicators(User $user, array $filters): array
+    private function requestedIndicators(User $user, array $filters, int $loggedInCount): array
     {
         $scope = fn () => $this->enterpriseScope($user, $filters);
         $ids = fn () => $scope()->select('id');
@@ -135,6 +171,7 @@ class BeaconDashboardData
         }
 
         return [
+            ['key' => 'logged_in', 'label' => 'العملاء الذين سجّلوا الدخول', 'count' => $loggedInCount, 'basis' => 'منشأة دخل أحد مستخدميها إلى حسابه بنجاح'],
             ['key' => 'active', 'label' => 'عدد العملاء الفعالين', 'count' => null, 'basis' => 'خيارات لتعريف العميل الفعال تختار منها بيكون: (1) منشأة سجّلت عملية مالية واحدة على الأقل خلال آخر 30 يوماً. (2) منشأة دخل مستخدمها إلى المنصة خلال آخر 30 يوماً. (3) منشأة مرحلة برنامجها «مسجل».'],
             ['key' => 'registered', 'label' => 'العملاء المسجلون', 'count' => $scope()->where('programme_stage', 'registered')->count(), 'basis' => 'مرحلة البرنامج: مسجل'],
             ['key' => 'pending_registration', 'label' => 'العملاء قيد التسجيل', 'count' => $scope()->where('programme_stage', 'pending_registration')->count(), 'basis' => 'مرحلة البرنامج: قيد التسجيل'],
@@ -197,6 +234,15 @@ class BeaconDashboardData
         }
         foreach ($programme['kpis']['referrals_by_status'] as $status) {
             $rows[] = ['إحالات — '.$status['label'], (string) $status['count']];
+        }
+        $rows[] = [];
+        $rows[] = ['العملاء الذين سجّلوا الدخول', ''];
+        $rows[] = ['المنشأة', 'آخر دخول'];
+        foreach ($programme['logged_in_clients'] ?? [] as $client) {
+            $rows[] = [
+                $client['business_name'],
+                $client['last_login_at'] !== null ? substr($client['last_login_at'], 0, 10) : '',
+            ];
         }
         $rows[] = [];
         $rows[] = ['آخر الإحالات', ''];

@@ -2,8 +2,8 @@ import { localReport } from './offline-reports.js';
 import { data, entries, metadata, setMetadata, clearScope, enqueue, mutation, cacheable, replayRequest, syncState, entryDetails, MAX_AGE } from './offline-core.js';
 const PRIVATE = 'beacon-private-';
 /** Bump to force every installed client to activate this worker and drop poisoned caches. */
-const SW_REVISION = '2026-12-31-pwa-icons-v3';
-const RUNTIME_SCRIPTS = ['/offline-core.js', '/offline-reports.js', '/sw.js'];
+const SW_REVISION = '2027-01-01-pwa-install-button';
+const RUNTIME_SCRIPTS = ['/offline-core.js', '/offline-reports.js', '/sw.js', '/pwa-install-capture.js'];
 const PRIVATE_FILE = /\/(?:export|download|preview)(?:\/|$)/;
 let syncing;
 const clientScopes = new Map();
@@ -345,7 +345,7 @@ async function handleGet(request, clientId) {
     if (RUNTIME_SCRIPTS.includes(url.pathname)) {
         return fetchRuntimeScript(request);
     }
-    if (/^\/(?:build\/|icons\/|fonts\/)/.test(url.pathname) || url.pathname === '/offline.html' || url.pathname === '/manifest.webmanifest') {
+    if (/^\/(?:build\/|icons\/|fonts\/)/.test(url.pathname) || url.pathname === '/offline.html' || url.pathname === '/manifest.webmanifest' || url.pathname === '/pwa-install-capture.js') {
         return await caches.match(request) ?? fetch(request);
     }
     if (!cacheable(url.pathname)) {

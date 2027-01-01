@@ -74,6 +74,7 @@ const programme = (over: Partial<BeaconProgrammeData["kpis"]> = {}): BeaconProgr
         referrals_by_status: [{ status: "shared", label: "مُرسلة", count: 1 }], ...over,
     },
     recent_referrals: [],
+    logged_in_clients: [],
 });
 
 describe("Beacon dashboard", () => {
@@ -84,6 +85,21 @@ describe("Beacon dashboard", () => {
         expect(screen.queryByTestId("readiness-bands")).toBeNull();
         expect(screen.getByText("لم تُعتمد مؤشرات المتابعة بعد")).toBeTruthy();
         expect(screen.getByText("لا توجد إحالات حديثة")).toBeTruthy();
+        expect(screen.getByText("لا يوجد عملاء سجّلوا الدخول إلى حسابهم بعد.")).toBeTruthy();
+    });
+
+    it("lists enterprises whose users signed in successfully", () => {
+        render(
+            <Beacon
+                indicators={[]}
+                programme={{
+                    ...programme(),
+                    logged_in_clients: [{ public_id: "E9", business_name: "مخبز النور", last_login_at: "2026-12-31T10:00:00+03:00" }],
+                }}
+            />,
+        );
+        expect(screen.getByRole("link", { name: "مخبز النور" }).getAttribute("href")).toBe("/enterprises/E9");
+        expect(screen.getByText("2026-12-31")).toBeTruthy();
     });
 
     it("shows active count, bands and indicator groups when provided", () => {

@@ -1,7 +1,10 @@
 import { mountOffline } from "./lib/offline";
+import { capturePwaInstallPrompt } from "./lib/pwaInstall";
 import { createInertiaApp, type ResolvedComponent } from "@inertiajs/react";
 import { resolvePageComponent } from "laravel-vite-plugin/inertia-helpers";
 import { createRoot } from "react-dom/client";
+
+capturePwaInstallPrompt();
 
 createInertiaApp({
     title: (title) =>

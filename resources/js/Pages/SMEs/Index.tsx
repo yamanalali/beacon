@@ -1,5 +1,5 @@
 import { Link, router } from "@inertiajs/react";
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { ExportButton } from "../../Components/Data/ExportButton";
 import { Pagination } from "../../Components/Data/Pagination";
 import AppLayout from "../../Layouts/AppLayout";
@@ -14,6 +14,13 @@ type EnterpriseRow = {
     business_name: string;
     sector: string | null;
     location: string | null;
+    owner_name: string | null;
+    contact_name: string | null;
+    contact_phone: string | null;
+    contact_email: string | null;
+    registration_status_label: string | null;
+    programme_stage_label: string | null;
+    archived?: boolean;
 };
 
 type Paginator = {
@@ -26,14 +33,9 @@ type Paginator = {
     to?: number | null;
 };
 
-const locationLabels: Record<string, string> = {
-    ...governorateLabels((key, _replacements, fallback) => {
-        if (typeof document !== "undefined" && document.documentElement.lang === "en") {
-            return fallback ?? key;
-        }
-        return fallback ?? key;
-    }),
-};
+function display(value: string | null | undefined): string {
+    return value && value.trim() !== "" ? value : "—";
+}
 
 export default function Index({
     enterprises,
@@ -45,7 +47,15 @@ export default function Index({
     can_export?: boolean;
 }) {
     const t = useT();
+    const locationLabels = useMemo(() => governorateLabels(t), [t]);
     const [search, setSearch] = useState(filters.search ?? "");
+
+    function locationLabel(location: string | null): string {
+        if (!location) {
+            return "—";
+        }
+        return locationLabels[location] ?? location;
+    }
 
     function submitSearch(event: FormEvent) {
         event.preventDefault();
@@ -81,7 +91,7 @@ export default function Index({
                     <div className="app-search-toolbar__field">
                         <SearchInput
                             id="enterprise-search"
-                            label={t("smes.search_label", undefined, "البحث باسم المنشأة")}
+                            label={t("smes.search_label", undefined, "البحث بالاسم أو الهاتف أو البريد")}
                             value={search}
                             onChange={setSearch}
                         />
@@ -98,75 +108,110 @@ export default function Index({
                     <>
                         <div className="d-lg-none d-flex flex-column gap-3">
                             {enterprises.data.map((enterprise) => (
-                                <a
+                                <article
                                     key={enterprise.public_id}
-                                    href={`/enterprises/${enterprise.public_id}`}
-                                    className="text-decoration-none border p-3"
+                                    className="border p-3"
                                     style={{
                                         background: "var(--app-surface, #fff)",
-                                        borderColor:
-                                            "var(--app-border, #e7e5e4)",
-                                        borderRadius:
-                                            "var(--app-radius, 0.75rem)",
-                                        color: "inherit",
+                                        borderColor: "var(--app-border, #e7e5e4)",
+                                        borderRadius: "var(--app-radius, 0.75rem)",
                                     }}
                                 >
-                                    <div
-                                        className="fw-semibold"
+                                    <Link
+                                        href={`/enterprises/${enterprise.public_id}`}
+                                        className="fw-semibold text-decoration-none"
                                         style={{ fontSize: "1.05rem" }}
                                     >
                                         {enterprise.business_name}
-                                    </div>
-                                    <div
-                                        className="mt-2"
-                                        style={{
-                                            color: "var(--app-text-muted, #57534e)",
-                                        }}
-                                    >
-                                        الموقع:{" "}
-                                        {enterprise.location
-                                            ? (locationLabels[
-                                                  enterprise.location
-                                              ] ?? enterprise.location)
-                                            : "—"}
-                                    </div>
-                                    <div
-                                        style={{
-                                            color: "var(--app-text-muted, #57534e)",
-                                        }}
-                                    >
-                                        القطاع: {enterprise.sector ?? "—"}
-                                    </div>
-                                </a>
+                                    </Link>
+                                    {enterprise.archived ? (
+                                        <div className="small text-body-secondary mt-1">
+                                            {t("smes.archived", undefined, "مؤرشفة")}
+                                        </div>
+                                    ) : null}
+                                    <dl className="row g-2 mt-2 mb-0 small">
+                                        <div className="col-12">
+                                            <dt className="text-body-secondary fw-normal">{t("smes.contact_name", undefined, "اسم جهة الاتصال")}</dt>
+                                            <dd className="mb-0">{display(enterprise.contact_name || enterprise.owner_name)}</dd>
+                                        </div>
+                                        <div className="col-12">
+                                            <dt className="text-body-secondary fw-normal">{t("smes.contact_phone", undefined, "هاتف التواصل")}</dt>
+                                            <dd className="mb-0">
+                                                {enterprise.contact_phone ? (
+                                                    <a href={`tel:${enterprise.contact_phone}`} dir="ltr">{enterprise.contact_phone}</a>
+                                                ) : "—"}
+                                            </dd>
+                                        </div>
+                                        <div className="col-12">
+                                            <dt className="text-body-secondary fw-normal">{t("smes.contact_email", undefined, "البريد الإلكتروني")}</dt>
+                                            <dd className="mb-0">
+                                                {enterprise.contact_email ? (
+                                                    <a href={`mailto:${enterprise.contact_email}`}>{enterprise.contact_email}</a>
+                                                ) : "—"}
+                                            </dd>
+                                        </div>
+                                        <div className="col-6">
+                                            <dt className="text-body-secondary fw-normal">{t("smes.location", undefined, "الموقع")}</dt>
+                                            <dd className="mb-0">{locationLabel(enterprise.location)}</dd>
+                                        </div>
+                                        <div className="col-6">
+                                            <dt className="text-body-secondary fw-normal">{t("smes.sector", undefined, "القطاع")}</dt>
+                                            <dd className="mb-0">{display(enterprise.sector)}</dd>
+                                        </div>
+                                        <div className="col-6">
+                                            <dt className="text-body-secondary fw-normal">{t("smes.registration_status", undefined, "حالة التسجيل")}</dt>
+                                            <dd className="mb-0">{display(enterprise.registration_status_label)}</dd>
+                                        </div>
+                                        <div className="col-6">
+                                            <dt className="text-body-secondary fw-normal">{t("smes.programme_stage", undefined, "مرحلة البرنامج")}</dt>
+                                            <dd className="mb-0">{display(enterprise.programme_stage_label)}</dd>
+                                        </div>
+                                    </dl>
+                                </article>
                             ))}
                         </div>
                         <div className="d-none d-lg-block table-responsive">
                             <table className="table align-middle">
                                 <thead>
                                     <tr>
-                                        <th>المنشأة</th>
-                                        <th>الموقع</th>
-                                        <th>القطاع</th>
+                                        <th>{t("smes.business_name", undefined, "اسم المنشأة")}</th>
+                                        <th>{t("smes.contact_name", undefined, "اسم جهة الاتصال")}</th>
+                                        <th>{t("smes.contact_phone", undefined, "هاتف التواصل")}</th>
+                                        <th>{t("smes.contact_email", undefined, "البريد الإلكتروني")}</th>
+                                        <th>{t("smes.location", undefined, "الموقع")}</th>
+                                        <th>{t("smes.sector", undefined, "القطاع")}</th>
+                                        <th>{t("smes.registration_status", undefined, "حالة التسجيل")}</th>
+                                        <th>{t("smes.programme_stage", undefined, "مرحلة البرنامج")}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {enterprises.data.map((enterprise) => (
                                         <tr key={enterprise.public_id}>
                                             <td>
-                                                <a
-                                                    href={`/enterprises/${enterprise.public_id}`}
-                                                >
+                                                <Link href={`/enterprises/${enterprise.public_id}`}>
                                                     {enterprise.business_name}
-                                                </a>
+                                                </Link>
+                                                {enterprise.owner_name ? (
+                                                    <div className="small text-body-secondary">
+                                                        {t("smes.owner_name", undefined, "اسم المالك")}: {enterprise.owner_name}
+                                                    </div>
+                                                ) : null}
+                                            </td>
+                                            <td>{display(enterprise.contact_name)}</td>
+                                            <td>
+                                                {enterprise.contact_phone ? (
+                                                    <a href={`tel:${enterprise.contact_phone}`} dir="ltr">{enterprise.contact_phone}</a>
+                                                ) : "—"}
                                             </td>
                                             <td>
-                                                {enterprise.location
-                                                    ? (locationLabels[
-                                                          enterprise.location
-                                                      ] ?? enterprise.location)
-                                                    : "—"}
+                                                {enterprise.contact_email ? (
+                                                    <a href={`mailto:${enterprise.contact_email}`}>{enterprise.contact_email}</a>
+                                                ) : "—"}
                                             </td>
-                                            <td>{enterprise.sector ?? "—"}</td>
+                                            <td>{locationLabel(enterprise.location)}</td>
+                                            <td>{display(enterprise.sector)}</td>
+                                            <td>{display(enterprise.registration_status_label)}</td>
+                                            <td>{display(enterprise.programme_stage_label)}</td>
                                         </tr>
                                     ))}
                                 </tbody>

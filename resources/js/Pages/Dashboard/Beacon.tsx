@@ -85,6 +85,33 @@ export function ProgrammeOverview({ programme }: { programme: BeaconProgrammeDat
                     </ul>
                 </SectionCard>
             ) : null}
+            <SectionCard title={t("dashboard.beacon.logged_in_clients", undefined, "العملاء الذين سجّلوا الدخول")}>
+                {(programme.logged_in_clients ?? []).length === 0 ? (
+                    <EmptyState
+                        title={t("dashboard.beacon.logged_in_clients_empty", undefined, "لا يوجد عملاء سجّلوا الدخول إلى حسابهم بعد.")}
+                        icon="bi-box-arrow-in-right"
+                    />
+                ) : (
+                    <ul className="list-group list-group-flush">
+                        {(programme.logged_in_clients ?? []).map((client) => (
+                            <li key={client.public_id} className="list-group-item px-0">
+                                <Link href={`/enterprises/${client.public_id}`} className="fw-semibold text-decoration-none d-block">
+                                    {client.business_name}
+                                </Link>
+                                <small className="text-body-secondary">
+                                    {t("dashboard.beacon.last_login", undefined, "آخر دخول")}
+                                    {client.last_login_at ? (
+                                        <>
+                                            {" · "}
+                                            <bdi dir="ltr">{client.last_login_at.slice(0, 10)}</bdi>
+                                        </>
+                                    ) : null}
+                                </small>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </SectionCard>
             <div className="row g-3">
                 <div className="col-12 col-lg-5 d-flex flex-column gap-3">
                     <SectionCard title={t("dashboard.beacon.referrals_by_status", undefined, "الإحالات حسب الحالة")}>

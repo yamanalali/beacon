@@ -113,6 +113,11 @@ export type BeaconProgrammeData = {
         institution: string | null;
         updated_at: string | null;
     }[];
+    logged_in_clients?: {
+        public_id: string;
+        business_name: string;
+        last_login_at: string | null;
+    }[];
 };
 
 export type BeaconDashboardProps = {

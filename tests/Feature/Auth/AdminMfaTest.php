@@ -97,6 +97,7 @@ class AdminMfaTest extends TestCase
         $this->post('/login', ['email' => $admin->email, 'password' => 'password'])
             ->assertRedirect(route('two-factor.challenge'));
         $this->assertGuest();
+        $this->assertNull($admin->fresh()->last_login_at);
         $this->get('/dashboard/beacon')->assertRedirect(route('login'));
 
         $this->get('/two-factor-challenge')->assertInertia(fn ($page) => $page->component('Auth/TwoFactorChallenge'));
@@ -106,6 +107,7 @@ class AdminMfaTest extends TestCase
 
         $this->post('/two-factor-challenge', ['code' => $this->otp($secret)])->assertRedirect('/dashboard/beacon');
         $this->assertAuthenticatedAs($admin);
+        $this->assertNotNull($admin->fresh()->last_login_at);
     }
 
     public function test_totp_code_cannot_be_replayed(): void

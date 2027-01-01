@@ -1,134 +1,114 @@
 import { useEffect, useState } from "react";
 import { useT } from "../../Hooks/useT";
+import {
+    isIosDevice,
+    isIosSafari,
+    isStandaloneDisplay,
+    promptPwaInstall,
+    subscribePwaInstall,
+} from "../../lib/pwaInstall";
 
-const STORAGE_KEY = "beacon_pwa_install_dismissed";
-const SHOW_DELAY_MS = 1800;
+const SHOW_DELAY_MS = 900;
 
-type BeforeInstallPromptEvent = Event & {
-    prompt: () => Promise<void>;
-    userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-};
+type PromptMode = "android" | "android-manual" | "ios" | "ios-other";
 
-function isStandalone(): boolean {
-    if (typeof window === "undefined") {
-        return true;
+function currentMode(manualFallback: boolean): PromptMode | null {
+    if (isStandaloneDisplay()) {
+        return null;
     }
 
-    return (
-        window.matchMedia("(display-mode: standalone)").matches ||
-        window.matchMedia("(display-mode: fullscreen)").matches ||
-        // iOS Safari installed PWA
-        ("standalone" in navigator &&
-            Boolean((navigator as Navigator & { standalone?: boolean }).standalone))
-    );
-}
+    if (isIosSafari()) {
+        return "ios";
+    }
 
-function isMobileViewport(): boolean {
-    return window.matchMedia("(max-width: 991.98px)").matches;
-}
+    if (isIosDevice()) {
+        return "ios-other";
+    }
 
-function isIosSafari(): boolean {
-    const ua = window.navigator.userAgent;
-    const iOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    const webkit = /WebKit/.test(ua);
-    const chrome = /CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+    if (!manualFallback) {
+        return "android";
+    }
 
-    return iOS && webkit && !chrome;
+    return "android-manual";
 }
 
 export function PwaInstallPrompt() {
     const t = useT();
     const [visible, setVisible] = useState(false);
-    const [mode, setMode] = useState<"android" | "ios" | null>(null);
-    const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
+    const [mode, setMode] = useState<PromptMode | null>(null);
     const [installing, setInstalling] = useState(false);
+    const [manualFallback, setManualFallback] = useState(false);
 
     useEffect(() => {
-        if (isStandalone() || !isMobileViewport()) {
+        if (isStandaloneDisplay()) {
             return;
-        }
-
-        try {
-            if (window.localStorage.getItem(STORAGE_KEY) === "1") {
-                return;
-            }
-        } catch {
-            // Private mode — still allow the prompt once per session.
         }
 
         let timer: number | undefined;
         let cancelled = false;
 
-        const reveal = (next: "android" | "ios") => {
-            if (cancelled || !isMobileViewport() || isStandalone()) {
+        const reveal = (allowManual = manualFallback) => {
+            if (cancelled) {
                 return;
             }
+
+            const next = currentMode(allowManual);
+            if (!next) {
+                setVisible(false);
+                setMode(null);
+                return;
+            }
+
             setMode(next);
+            if (timer) {
+                window.clearTimeout(timer);
+            }
             timer = window.setTimeout(() => {
-                if (!cancelled) {
+                if (!cancelled && currentMode(allowManual)) {
                     setVisible(true);
                 }
             }, SHOW_DELAY_MS);
         };
 
-        const onBeforeInstall = (event: Event) => {
-            event.preventDefault();
-            setDeferred(event as BeforeInstallPromptEvent);
-            reveal("android");
-        };
-
-        window.addEventListener("beforeinstallprompt", onBeforeInstall);
-
-        if (isIosSafari()) {
-            reveal("ios");
-        }
-
-        const onMedia = () => {
-            if (!isMobileViewport() || isStandalone()) {
-                setVisible(false);
-            }
-        };
-        const media = window.matchMedia("(max-width: 991.98px)");
-        media.addEventListener("change", onMedia);
+        reveal(false);
+        const unsubscribe = subscribePwaInstall(() => {
+            setManualFallback(false);
+            reveal(false);
+        });
 
         return () => {
             cancelled = true;
             if (timer) {
                 window.clearTimeout(timer);
             }
-            window.removeEventListener("beforeinstallprompt", onBeforeInstall);
-            media.removeEventListener("change", onMedia);
+            unsubscribe();
         };
     }, []);
 
     function dismiss() {
         setVisible(false);
-        try {
-            window.localStorage.setItem(STORAGE_KEY, "1");
-        } catch {
-            // ignore
-        }
     }
 
     async function install() {
-        if (!deferred) {
-            return;
-        }
-
         setInstalling(true);
         try {
-            await deferred.prompt();
-            await deferred.userChoice;
-        } finally {
-            setDeferred(null);
-            setInstalling(false);
+            const outcome = await promptPwaInstall();
+            if (outcome === "unavailable") {
+                setManualFallback(true);
+                setMode("android-manual");
+                return;
+            }
             dismiss();
+        } finally {
+            setInstalling(false);
         }
     }
 
     if (!visible || !mode) {
         return null;
     }
+
+    const showInstallButton = mode === "android";
 
     return (
         <div className="pwa-install" role="dialog" aria-labelledby="pwa-install-title" aria-modal="false">
@@ -151,7 +131,13 @@ export function PwaInstallPrompt() {
                         {t("pwa.install.title")}
                     </p>
                     <p className="pwa-install__text">
-                        {mode === "ios" ? t("pwa.install.ios_body") : t("pwa.install.body")}
+                        {mode === "ios"
+                            ? t("pwa.install.ios_body")
+                            : mode === "ios-other"
+                              ? t("pwa.install.ios_other_body")
+                              : mode === "android-manual"
+                                ? t("pwa.install.android_manual_body")
+                                : t("pwa.install.body")}
                     </p>
 
                     {mode === "ios" ? (
@@ -165,13 +151,27 @@ export function PwaInstallPrompt() {
                         </ol>
                     ) : null}
 
+                    {mode === "ios-other" ? (
+                        <ol className="pwa-install__steps">
+                            <li>{t("pwa.install.ios_other_step1")}</li>
+                            <li>{t("pwa.install.ios_step2")}</li>
+                        </ol>
+                    ) : null}
+
+                    {mode === "android-manual" ? (
+                        <ol className="pwa-install__steps">
+                            <li>{t("pwa.install.android_step1")}</li>
+                            <li>{t("pwa.install.android_step2")}</li>
+                        </ol>
+                    ) : null}
+
                     <div className="pwa-install__actions">
-                        {mode === "android" ? (
+                        {showInstallButton ? (
                             <button
                                 type="button"
                                 className="btn btn-primary pwa-install__cta"
                                 onClick={() => void install()}
-                                disabled={installing || !deferred}
+                                disabled={installing}
                             >
                                 {installing ? (
                                     <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" />

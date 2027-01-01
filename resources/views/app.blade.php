@@ -36,6 +36,7 @@
         <link rel="icon" href="/favicon.ico?v=3" sizes="any">
         <link rel="icon" href="/favicon.png?v=3" type="image/png" sizes="32x32">
         <link rel="apple-touch-icon" href="/apple-touch-icon-v3.png">
+        <script src="/pwa-install-capture.js"></script>
         <title>{{ $shareTitle }}</title>
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx'])
